@@ -196,11 +196,13 @@ function Classify(id)
     local lure, fishBuff = false, false   -- (the Fishing button's popout)
     -- a camp feature (Forever): "All camping features share a cooldown of 1 hour",
     -- or a campfire kit ("allows cooking and the placement of up to 5 additional
-    -- camp features")
+    -- camp features"), or a sleeping bag (Cozy Sleeping Bag 211527: "Use: Unfurl a
+    -- sleeping bag. Resting inside ... bonus to experience")
     local camping = false
     for _, text in ipairs(lines) do
         local low = text:lower()
         if HasWord(low, "camping feature", "camp feature") then camping = true end
+        if text:find(ITEM_SPELL_TRIGGER_ONUSE or "Use:", 1, true) and HasWord(low, "sleeping bag") then camping = true end
         if text:find(use, 1, true) then hasUse = true end
         if text == (ITEM_BIND_QUEST or "Quest Item") or low == "quest item" then quest = true end
         -- (case and color codes left out: an exact match missed Forever's clams in 1.1.0)

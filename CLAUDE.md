@@ -259,6 +259,17 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
   "Camping", empty "No Camp Items", placeholder 279968 First Aid Kit), Utility group. Plain set
   button: Candidates order (highest required level first, so a campfire kit tends to be the
   default). README row + New features 1.7.0: paste into CurseForge on release. Untested in game.
+- Committed and pushed 50086ac. Then Lewis: the sleeping bag too. Cozy Sleeping Bag **211527**
+  (15.0 Junk, quest reward; "Use: Unfurl a sleeping bag. Resting inside for at least one minute
+  will provide a bonus to experience earned", 1 h cooldown; no camp-feature text, so it was in
+  GOLDENPIPES' `ignored`). Camping flag also on a Use line with "sleeping bag". CLASSIFIER 30.
+  More camp features found (279938-279990): Trapper's Workbench, Toxin Study, Tanning Rack,
+  Spinning Wheel, Sharpening Wheel, Sewing Machine, Seed Hybridizer, Rock Garden, Repair Bot,
+  Enchanted Lute, Camp Tent, Camp Chair, Basic Campfire Kit, Iron Oven, Arcane Salvager, Arcane
+  Forge, Anvil, Anarchist's Workbench, Alchemy Laboratory: all have the camp-feature text.
+- **Confirmed** (Lewis, 2026-12-05: "looks good" after testing Lodestone, Fish Bowl, the sleeping
+  bag on Camping). **Released** 2026-12-05 as a **full release** v1.7.0 (Lewis: "push as full
+  release"; notes: the full changelog). README changed: Lewis to paste it into CurseForge.
 
 ## 1.6.0 - quest item list; Shift+drop onto a button (2026-11-26)
 - Lewis: Bug Catching Net **213562** (Wowhead Forever: 15.0 Junk, no "Quest Item" line, from
