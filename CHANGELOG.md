@@ -4,6 +4,14 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.7.0 - unreleased
+
+### Added
+- A **Camping** button (WoW Forever) for campfire kits and the camp features you place round
+  the fire: First Aid Kit, Lodestone, Fish Bowl, Mana Well, Incense Candle, Faction Banner,
+  Reagent Bot and the rest. They showed up on Other Buffs before; items you carry are sorted
+  again once after the update.
+
 ## 1.6.0 - 2026-11-27
 
 ### Added

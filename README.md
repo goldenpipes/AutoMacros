@@ -13,6 +13,10 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.7.0** (not released yet)
+- **Camping** button (WoW Forever): campfire kits, First Aid Kit, Lodestone, Fish Bowl and the
+  other camp features. They were on Other Buffs before.
+
 **1.6.0** (2026-11-27)
 - Hold **Shift** while dropping an item from your bags onto a button to put that item on it.
 - Quest items the game doesn't mark as quest items (such as the Bug Catching Net) go on the
@@ -95,6 +99,7 @@ you like: no extra bar to place, unlike AutoBar.
 | | | Enemy Debuff (nets, glue, Bag of Marbles) | Utility Buff (speed, immunity, escapes) | | |  |
 | | | | Openable Items (clams, crates, lockboxes) | | |  |
 | | | | Fishing (puts your pole on and your weapons back; lures in the popout) | | |  |
+| | | | Camping (WoW Forever: campfire kits, First Aid Kit, Lodestone and other camp features) | | |  |
 
 A button turns itself on the first time you carry (or know) something for it, and stays on
 after that. Switch buttons on or off on the Buttons page, or with `/amac add` / `/amac remove`.

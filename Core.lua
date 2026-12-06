@@ -1,4 +1,4 @@
--- AutoMacros 1.6.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.7.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -150,7 +150,7 @@ end
 --   noComboFallback   Food / Water do not borrow Food & Drink items when out (0.136.0)
 -- ---------------------------------------------------------------------------
 SCHEMA = 2
-CLASSIFIER = 28 -- (28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
+CLASSIFIER = 29 -- (29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
 
 STYLE_DEFAULTS = {
     glowColor = { 1, 0.15, 0.15, 1 }, glowThickness = 3, glowTexture = "solid",
@@ -699,6 +699,11 @@ CATALOG = {
     -- letters: "No Openable Items" would not fit.)
     { key = "openable", name = "AM_Openable", title = "Openable Items", empty = "No Openables",
       label = "openable items", set = "openable", placeholder = { item = 5523 } },   -- Small Barnacled Clam
+    -- Forever's camp features: campfire kits and what goes round the fire (First
+    -- Aid Kit, Lodestone, Fish Bowl, Mana Well, Faction Banner, ...); Classify
+    -- knows them by "camping features" / "camp features" in their tooltip
+    { key = "camping", name = "AM_Camping", title = "Camping", empty = "No Camp Items",
+      label = "camping items", set = "camping", placeholder = { item = 279968 } },   -- First Aid Kit (Forever)
     -- puts your fishing pole on, and the weapons you wore back on the next click
     -- (FishBody); the popout also has your lures and fishing items (FishingList).
     -- Character tab: the weapons in its text are this character's.

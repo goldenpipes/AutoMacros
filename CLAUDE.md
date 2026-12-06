@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.6.0.**
+- **Current version: 1.7.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -243,6 +243,22 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.7.0 - Camping button (2026-12-05)
+- Lewis: First Aid Kit, Lodestone and all other camping items need their own button; they were
+  on Other Buffs. His saved data (GOLDENPIPES) had Lodestone 279960 and Fish Bowl 279967 as
+  buff_other. Wowhead Forever XML, 279950-279975 (all 0.8): Reagent Bot 279950, Plague Doctor's
+  Laboratory 279951, Molten Foundry 279952, Master Forge 279955, Mana Well 279956, Cookie's Feast
+  279957, Loom 279959, Lodestone 279960, Journeyman Campfire Kit 279961, Incense Candle 279962,
+  Greenhouse 279964, Fishing Rack 279965, Fishing Hut 279966, Fish Bowl 279967, First Aid Kit
+  279968, Field Guide 279969, Fermenter 279970, Faction Banner 279972 / 279973, Expert Campfire
+  Kit 279974. Every one says "All camping features share a cooldown" or (campfire kits) "camp
+  features". (Other IDs, e.g. an Apprentice Campfire Kit, Camp Chair, Sharpening Wheel, not looked up.)
+- Classify flag `camping` = any tooltip line with "camping feature" / "camp feature" -> { "camping" },
+  right after travel (before every buff rule). CLASSIFIER 29. CATALOG `camping` (AM_Camping,
+  "Camping", empty "No Camp Items", placeholder 279968 First Aid Kit), Utility group. Plain set
+  button: Candidates order (highest required level first, so a campfire kit tends to be the
+  default). README row + New features 1.7.0: paste into CurseForge on release. Untested in game.
 
 ## 1.6.0 - quest item list; Shift+drop onto a button (2026-11-26)
 - Lewis: Bug Catching Net **213562** (Wowhead Forever: 15.0 Junk, no "Quest Item" line, from

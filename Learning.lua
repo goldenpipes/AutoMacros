@@ -194,8 +194,13 @@ function Classify(id)
     -- "This Item Begins a Quest": a click starts its quest (the Quest Item button)
     local startsQuest = false
     local lure, fishBuff = false, false   -- (the Fishing button's popout)
+    -- a camp feature (Forever): "All camping features share a cooldown of 1 hour",
+    -- or a campfire kit ("allows cooking and the placement of up to 5 additional
+    -- camp features")
+    local camping = false
     for _, text in ipairs(lines) do
         local low = text:lower()
+        if HasWord(low, "camping feature", "camp feature") then camping = true end
         if text:find(use, 1, true) then hasUse = true end
         if text == (ITEM_BIND_QUEST or "Quest Item") or low == "quest item" then quest = true end
         -- (case and color codes left out: an exact match missed Forever's clams in 1.1.0)
@@ -320,6 +325,9 @@ function Classify(id)
         end
     end
     if travel then return { "travel" }, sig end
+    -- Forever's camp features (First Aid Kit, Lodestone, Fish Bowl, the Campfire
+    -- Kits, ...): their own button, not Other Buffs
+    if camping then return { "camping" }, sig end
     if class == 4 and not NotWorn(slot) then return {}, sig end   -- gear (rings, cloaks, trinkets): only teleports count
     if permanent then return {}, sig end    -- enchants and kits put on gear
     if lockKey then return { "skeleton_key" }, sig end   -- (no button: OpenableList uses them)

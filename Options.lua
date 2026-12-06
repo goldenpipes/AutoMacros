@@ -362,7 +362,7 @@ UI.BUTTON_GROUPS = {
     { name = "Buffs and Debuffs", buffs = true, keys = { "agility", "intellect", "stamina", "strength", "spirit",
         "armor", "resistance", "haste", "spellpower", "otherbuff", "buffs", "flask", "weaponbuff", "enemydebuff" } },
     { name = "Utility", keys = { "travel", "questitem", "explosives", "professions", "tracking", "utility",
-        "openable", "fishing" } },
+        "openable", "fishing", "camping" } },
     { name = "Gear", keys = { "trinket1", "trinket2", "weaponswap" } },
     { name = "Class", keys = { "portals", "comprehend", "pets", "aspects" } },
     { name = "Group", keys = { "marker" } },
