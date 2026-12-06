@@ -269,7 +269,8 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
   Forge, Anvil, Anarchist's Workbench, Alchemy Laboratory: all have the camp-feature text.
 - **Confirmed** (Lewis, 2026-12-05: "looks good" after testing Lodestone, Fish Bowl, the sleeping
   bag on Camping). **Released** 2026-12-05 as a **full release** v1.7.0 (Lewis: "push as full
-  release"; notes: the full changelog). README changed: Lewis to paste it into CurseForge.
+  release"; notes: the full changelog; commit 3562a24), Latest on GitHub; CurseForge upload run
+  47597609738, file id 10075438, type release. README changed: Lewis to paste it into CurseForge.
 
 ## 1.6.0 - quest item list; Shift+drop onto a button (2026-11-26)
 - Lewis: Bug Catching Net **213562** (Wowhead Forever: 15.0 Junk, no "Quest Item" line, from
