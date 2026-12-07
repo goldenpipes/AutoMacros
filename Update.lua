@@ -82,7 +82,7 @@ function CooldownSwap(m, list, id, entry, spellUsed)
                 cooldownWake = cooldownWake + 1
                 local mine = cooldownWake
                 C_Timer.After(left + 0.2, function()
-                    if mine == cooldownWake then Schedule() end
+                    if mine == cooldownWake then Schedule("cooldown ready") end
                 end)
             end
             return e.id, e, false
@@ -97,7 +97,7 @@ function CooldownWatch()
     for name, spell in pairs(cooldownSpell) do
         local cooling = SpellCooldownLeft(spell) > 0
         if cooling ~= (cooldownSeen[name] == true) then
-            Schedule()
+            Schedule("cooldown")
             return
         end
     end
@@ -124,7 +124,9 @@ end)
 function UpdateCore()
     timerSet = false
     pcall(RebuildMacros)
+    PerfStep("button list")
     local have, scanned, scrolls, locs = ScanBags()
+    PerfStep("bags")
     if not scanned then
         report.error = "bag API not available"
         return
@@ -133,6 +135,7 @@ function UpdateCore()
     lastLocs = locs or {}
     report.have = have   -- for the settings page (UI.CouldUse)
     RebuildLearned()
+    PerfStep("learned index")
     -- what is in your bags, and quietly what your known recipes make (see UI.ScanRecipes)
     local look = have
     local recipes = type(DB().recipes) == "table" and DB().recipes[CharKey()]
@@ -144,9 +147,11 @@ function UpdateCore()
     local okLearn, errLearn = pcall(LearnNew, look, have)
     if not okLearn then Fail("learning", errLearn) end
     report.learnWaiting = okLearn and errLearn or nil
+    PerfStep("learning")
     local okAuto, autoChanged = pcall(AutoEnable, have)
     if not okAuto then Fail("switching buttons on", autoChanged)
     elseif autoChanged then pcall(RebuildMacros) end
+    PerfStep("auto enable")
     report.error = nil
     local inCombat = InCombatLockdown()
     pending = inCombat   -- macros are only rewritten out of combat
@@ -171,6 +176,7 @@ function UpdateCore()
             end
         end
     end
+    PerfStep("deleting")
     local emptyState = {}
     for _, m in ipairs(MACROS) do
         local body, id, spellUsed, making, fixedIcon
@@ -343,9 +349,13 @@ function UpdateCore()
             elseif body and fixedIcon and fixedIcon ~= QUESTION_MARK then
                 icon = fixedIcon
             end
+            PerfStep(m.title)
             local result = Apply(m, body, icon, active)
+            PerfStep(m.title .. " macro")
             report[m.name] = { id = id, spell = spellUsed, result = result, size = body and #body or 0,
                 making = making or nil }   -- (making: the button makes one, e.g. Create Healthstone)
+        else
+            PerfStep(m.title)
         end
     end
     local ok, err = pcall(SetEmpty, emptyState)
@@ -353,13 +363,18 @@ function UpdateCore()
 end
 
 function Update()
+    PerfBegin()
     local ok, err = pcall(UpdateCore)
     if not ok then Fail("update", err) end
     if report.afterUpdate then pcall(report.afterUpdate) end   -- the settings page, if open
+    PerfStep("settings page")
     pcall(RefreshBandageMarks)   -- (small icons and the healthstone flash follow the macros)
+    PerfStep("mini cooldowns")
+    PerfEnd("update")
+    perfWhy = nil
     -- items still waiting for their data: look again in a second
     if report.learnWaiting and not report.learnRetry and C_Timer and C_Timer.After then
         report.learnRetry = true
-        C_Timer.After(1, function() report.learnRetry = nil; Update() end)
+        C_Timer.After(1, function() report.learnRetry = nil; perfWhy = "item data"; Update() end)
     end
 end

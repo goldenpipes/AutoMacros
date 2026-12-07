@@ -13,6 +13,10 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.8.1** (2026-12-07)
+- No more short freezes when your buttons update (after looting, using an item, moving a button).
+- `/amac perf` shows how long each update takes.
+
 **1.8.0** (2026-12-07)
 - **Blessings** button (Paladins): left-click casts the blessing picked in the popout, right-click
   its Greater Blessing on your target.
@@ -171,6 +175,7 @@ Install it with the CurseForge app ([AutoMacros on CurseForge](https://www.curse
 | `/amac style reset` | Put the look back to its defaults |
 | `/amac status` | Saved-data and EllesmereUI status |
 | `/amac debug` | What the addon sees on your bars (handy for bug reports) |
+| `/amac perf` | Time each update and print the slow ones (type again to stop) |
 
 ## Reporting problems
 

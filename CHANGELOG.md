@@ -4,6 +4,19 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.8.1 - 2026-12-07
+
+### Fixed
+- **Short freezes (50-70 ms) whenever your buttons updated**, e.g. after looting, using an
+  item or moving something on your bars. Working out which way each popout opens read every
+  action button's position again for every popout, and every update re-dressed all the popout
+  items. Both now happen only once per update, and the items only when their look can have
+  changed.
+
+### Added
+- `/amac perf` times each update and prints any that take over 5 ms, with what started it and
+  its slowest steps. Type it again to stop.
+
 ## 1.8.0 - 2026-12-07
 
 ### Added

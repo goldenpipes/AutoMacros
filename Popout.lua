@@ -37,6 +37,8 @@ hooked = {}      -- action buttons we have hooked OnEnter on
 wrapped = {}     -- action button -> its number in the secure data (WrapButton)
 wrappedList = {} -- that number -> action button
 prepared = {}    -- that number -> what its popout holds: { m, list, n, dir, plan }
+cleared = {}     -- that number -> true once told it has no popout
+lookStale, lookStamp = true, nil   -- (the items need dressing: PrepareSecure)
 -- (flyout: the first popout; secureHeader: the secure frame the snippets keep
 -- their data on, as attributes; secureStale: data to hand over after combat)
 
@@ -88,6 +90,7 @@ function ChooseItem(m, id)
     if InCombatLockdown() then
         Note(m.title .. ": will change when combat ends")
     end
+    perfWhy = "popout pick"
     Update()                      -- in combat this only queues the macro rewrite
 end
 
@@ -541,11 +544,20 @@ function PrepareSecure()
     if InCombatLockdown() then secureStale = true return end
     secureStale = nil
     BuildFlyout()
-    for _, f in ipairs(FLYOUTS) do
-        StyleFlyout(f)
-        for _, e in ipairs(f.entries) do StyleEntry(e) end
-        if f.pin then f.pin:SetAttribute("delay", Style("closeDelay")) end
+    -- the items' look only when it can have changed (a setting: ApplyStyle sets
+    -- lookStale; the bar buttons' size, the UI scale); opening one dresses it anyway
+    local nEntries = 0
+    for _, f in ipairs(FLYOUTS) do nEntries = nEntries + #f.entries end
+    local stamp = table.concat({ BLIZZ_ART.BarButtonSize() }, "x") .. "|" .. UIParent:GetEffectiveScale() .. "|" .. nEntries
+    if lookStale or stamp ~= lookStamp then
+        lookStale, lookStamp = nil, stamp
+        for _, f in ipairs(FLYOUTS) do
+            StyleFlyout(f)
+            for _, e in ipairs(f.entries) do StyleEntry(e) end
+            if f.pin then f.pin:SetAttribute("delay", Style("closeDelay")) end
+        end
     end
+    PerfStep("popout look")
     local hd = secureHeader
     if not hd then return end
     hd:SetAttribute("delay", Style("closeDelay"))
@@ -556,7 +568,7 @@ function PrepareSecure()
     for _, b in ipairs(buttons) do
         local id = WrapButton(b)
         if id then
-            local m = enabled and MacroOnButton(b) or nil
+            local m = enabled and ourButtons[b] or nil   -- (RefreshArrows just found them)
             local list = m and flyoutItems[m.name]
             local n = list and math.min(#list, #entries) or 0
             if n >= 2 then
@@ -572,7 +584,7 @@ function PrepareSecure()
                 if e1.native and not e1.euiLook then k, bw = size / e1.native, e1.native end
                 local copy = {}
                 for i = 1, n do copy[i] = list[i] end
-                prepared[id] = { m = m, list = copy, n = n, dir = dir, plan = plan }
+                prepared[id], cleared[id] = { m = m, list = copy, n = n, dir = dir, plan = plan }, nil
                 hd:SetAttribute("n" .. id, n)
                 hd:SetAttribute("mode" .. id, PopoutClick(m))   -- (per button)
                 hd:SetAttribute("w" .. id, plan.w)
@@ -616,12 +628,13 @@ function PrepareSecure()
                     -- entry, so picking a marker always puts it on at once)
                     hd:SetAttribute("u" .. key, (it.noPick or m.kind == "icons") and true or nil)
                 end
-            else
-                prepared[id] = nil
+            elseif prepared[id] or not cleared[id] then   -- (once, not on every update)
+                prepared[id], cleared[id] = nil, true
                 hd:SetAttribute("n" .. id, 0)
             end
         end
     end
+    PerfStep("popout data")
 end
 
 -- Draws the popout the snippet has just opened over button (our code may do
@@ -1522,8 +1535,10 @@ RefreshArrows = function()
             if (not list or #list < 2 or not enabled) and not IsPinned(f) then f:Hide() end
         end
     end
+    PerfStep("popout tabs")
     pcall(SyncEventFrames)
     pcall(RefreshActiveOverlays)
+    PerfStep("overlays")
     local ok, err = pcall(PrepareSecure)   -- (the popouts open from what this hands over)
     if not ok then Fail("popout", err) end
 end
@@ -1537,6 +1552,7 @@ end
 ApplyStyle = function()
     for button, g in pairs(glows) do StyleGlow(g, button) end
     for _, a in pairs(arrows) do StyleArrow(a) end
+    lookStale = true
     if flyout then pcall(PrepareSecure) end   -- (restyles and re-lays out the popout, out of combat)
     if StyleOptions then StyleOptions() end
 end

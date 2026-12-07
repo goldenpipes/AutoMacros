@@ -177,6 +177,7 @@ function UI.QueueScan()
         UI.scanQueued = nil
         local ok, err = pcall(UI.ScanRecipes)
         if not ok then Fail("reading your recipes", err) end
+        perfWhy = "recipes"
         Update()   -- the settings' "available" counts
     end
     if C_Timer and C_Timer.After then C_Timer.After(1, run) else run() end
@@ -639,7 +640,7 @@ function UI.OwnPopoutItems()
                 local db = DB()
                 if type(db.popSkipBar) ~= "table" then db.popSkipBar = {} end
                 db.popSkipBar[e.key] = v and true or false
-                Schedule()
+                Schedule("settings")
             end },
         -- its own hover color ("Global" = the one under Global Behavior)
         { type = "color", label = "Hover", key = "entryHover_" .. UI.PopoutEntry().key, alpha = true },

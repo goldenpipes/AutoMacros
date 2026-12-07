@@ -48,9 +48,11 @@ function OpenOptions(blizzard, page)
     Print("this client has no options window to open")
 end
 
-function Schedule()
+-- why: what asked for it (/amac perf prints it)
+function Schedule(why)
     if timerSet then return end
     timerSet = true
+    if why then perfWhy = why end
     if C_Timer and C_Timer.After then
         C_Timer.After(0.5, Update)
     else
@@ -64,10 +66,16 @@ function ScheduleGlow()
     glowTimerSet = true
     local function run()
         glowTimerSet = false
+        PerfBegin()
         RefreshGlow()
         BarSpellsCheck()   -- (Seals: a spell put on or taken off a bar)
+        PerfStep("bar spells")
         -- a button dragged onto a bar (or off one): the settings page's glow follows
         if report.afterUpdate then pcall(report.afterUpdate) end
+        PerfStep("settings page")
+        perfWhy = "bars"
+        PerfEnd("bar change")
+        perfWhy = nil
     end
     if C_Timer and C_Timer.After then C_Timer.After(0.3, run) else run() end
 end
@@ -114,7 +122,7 @@ barSpellsSeen = ""
 function BarSpellsCheck()
     local ok, stamp = pcall(BarSpellsStamp)
     if not ok then return end
-    if stamp ~= barSpellsSeen then Schedule() end
+    if stamp ~= barSpellsSeen then Schedule("spells on bars") end
     barSpellsSeen = stamp
 end
 
@@ -358,7 +366,7 @@ function FishWatch()
         local ok, changed = pcall(FishRecord)
         -- (and Weapon Swap's two sets: WeaponRecord)
         local okW, changedW = pcall(WeaponRecord)
-        if (ok and changed) or (okW and changedW) then Schedule() end
+        if (ok and changed) or (okW and changedW) then Schedule("gear") end
     end)
 end
 
@@ -394,7 +402,9 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         return
     end
     if event == "PLAYER_REGEN_ENABLED" then
-        if pending then Schedule() end
+        if pending then
+            Schedule("combat ended")
+        end
         if secureStale then   -- the popouts' data waits for the end of combat (PrepareSecure)
             local ok, err = pcall(PrepareSecure)
             if not ok then Fail("popout", err) end
@@ -428,7 +438,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
                 end
             end)
         end
-        Schedule()
+        Schedule(event)
     end
 end)
 -- (runs from the start: finds the bar buttons, then stops if CURSOR_CHANGED works)
@@ -728,6 +738,10 @@ SlashCmdList["AUTOMACROS"] = function(msg)
         local db = DB()
         db.noFlyout = not db.noFlyout
         Print("item popouts: " .. (db.noFlyout and "off" or "on"))
+    elseif msg:match("^%s*perf") then
+        perfOn = not perfOn
+        Print(perfOn and string.format("timing on: updates over %d ms are printed with their slowest steps (/amac perf again to stop)", PERF_MIN)
+            or "timing off")
     elseif msg:match("^%s*names") then
         local db = DB()
         db.showNames = not db.showNames

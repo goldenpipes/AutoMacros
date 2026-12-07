@@ -1,4 +1,4 @@
--- AutoMacros 1.8.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.8.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -578,7 +578,7 @@ function AssignItem(id, e)
     db.learned[id] = rec
     if type(db.ignored) == "table" then db.ignored[id] = nil end
     RebuildLearned()
-    if Schedule then Schedule() end   -- (the button picks it up)
+    if Schedule then Schedule("item assigned") end   -- (the button picks it up)
 end
 
 function RebuildLearned()
@@ -889,6 +889,38 @@ end
 -- Replies to /amac commands and problems you need to act on always use Print.
 function Note(msg)
     if not DB().quiet then Print(msg) end
+end
+
+-- /amac perf: times the steps of each update (debugprofilestop, ms) and prints
+-- any update slower than PERF_MIN with its slowest steps. Off: PerfStep returns
+-- at once.
+perfOn, perfSteps, perfLast, perfWhy = false, nil, 0, nil
+PERF_MIN = 5
+function PerfBegin()
+    perfSteps = nil
+    if not (perfOn and debugprofilestop) then return end
+    perfSteps = {}
+    perfLast = debugprofilestop()
+end
+function PerfStep(label)
+    if not perfSteps then return end
+    local now = debugprofilestop()
+    perfSteps[#perfSteps + 1] = { label, now - perfLast }
+    perfLast = now
+end
+function PerfEnd(what)
+    local steps = perfSteps
+    perfSteps = nil
+    if not steps then return end
+    local total = 0
+    for _, s in ipairs(steps) do total = total + s[2] end
+    if total < PERF_MIN then return end
+    table.sort(steps, function(a, b) return a[2] > b[2] end)
+    local parts = {}
+    for i = 1, math.min(6, #steps) do
+        parts[i] = string.format("%s %.1f", steps[i][1], steps[i][2])
+    end
+    Print(string.format("%s (%s) %.1f ms: %s", what, perfWhy or "?", total, table.concat(parts, ", ")))
 end
 
 -- A failure in one part (button scan, highlight, flyout) is reported once and

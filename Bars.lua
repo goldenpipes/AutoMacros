@@ -25,6 +25,24 @@ function POPOUT.Rect(b)
     return (l + w / 2) * s, (bottom + h / 2) * s, w * s, h * s
 end
 
+-- Every visible action button with its rect ({ button, x, y, w, h }), read
+-- once a frame: Automatic looks at all of them for each popout, and an update
+-- works out many popouts at once.
+function POPOUT.Rects()
+    local now = GetTime()
+    if POPOUT.rectsAt ~= now then
+        local list = {}
+        for _, o in ipairs(buttons) do
+            if o:IsVisible() then
+                local x, y, w, h = POPOUT.Rect(o)
+                if x then list[#list + 1] = { o, x, y, w, h } end
+            end
+        end
+        POPOUT.rects, POPOUT.rectsAt, POPOUT.autoSeen = list, now, {}
+    end
+    return POPOUT.rects
+end
+
 -- How action button b sits: "column" (a vertical bar), "row" (a horizontal
 -- bar), or nil (a grid, a lone button, not laid out); and its centre in
 -- screen pixels.
@@ -32,16 +50,13 @@ function POPOUT.Layout(b)
     local x, y, w, h = POPOUT.Rect(b)
     if not x then return nil end
     local column, row = false, false
-    for _, o in ipairs(buttons) do
-        -- (visible ones only: 1.2.0 briefly counted a bar's hidden slots too, and
-        -- Automatic stopped finding vertical bars on Forever)
-        if o ~= b and o:IsVisible() then
-            local ox, oy = POPOUT.Rect(o)
-            if ox then
-                local dx, dy = math.abs(ox - x), math.abs(oy - y)
-                if dx < w * 0.5 and dy > h * 0.5 and dy < h * 1.8 then column = true end
-                if dy < h * 0.5 and dx > w * 0.5 and dx < w * 1.8 then row = true end
-            end
+    -- (visible ones only: 1.2.0 briefly counted a bar's hidden slots too, and
+    -- Automatic stopped finding vertical bars on Forever)
+    for _, r in ipairs(POPOUT.Rects()) do
+        if r[1] ~= b then
+            local dx, dy = math.abs(r[2] - x), math.abs(r[3] - y)
+            if dx < w * 0.5 and dy > h * 0.5 and dy < h * 1.8 then column = true end
+            if dy < h * 0.5 and dx > w * 0.5 and dx < w * 1.8 then row = true end
         end
     end
     local layout = (column and not row and "column") or (row and not column and "row") or nil
@@ -60,15 +75,13 @@ function POPOUT.Clear(b, dir, n)
     local reach = n * size + size * 0.5   -- (its items, and the gap to the button)
     local room = ({ left = x - w / 2, right = sw - x - w / 2, down = y - h / 2, up = sh - y - h / 2 })[dir]
     if room < reach then return false end
-    for _, o in ipairs(buttons) do
-        if o ~= b and o:IsVisible() then
-            local ox, oy, ow, oh = POPOUT.Rect(o)
-            if ox then
-                local along = ({ left = x - ox, right = ox - x, down = y - oy, up = oy - y })[dir]
-                local side = across and math.abs(oy - y) or math.abs(ox - x)
-                local half = across and (h + oh) / 2 or (w + ow) / 2
-                if along > 0 and along < reach + size / 2 and side < half * 0.9 then return false end
-            end
+    for _, r in ipairs(POPOUT.Rects()) do
+        if r[1] ~= b then
+            local ox, oy, ow, oh = r[2], r[3], r[4], r[5]
+            local along = (dir == "left" and x - ox) or (dir == "right" and ox - x) or (dir == "down" and y - oy) or oy - y
+            local side = across and math.abs(oy - y) or math.abs(ox - x)
+            local half = across and (h + oh) / 2 or (w + ow) / 2
+            if along > 0 and along < reach + size / 2 and side < half * 0.9 then return false end
         end
     end
     return true
@@ -84,14 +97,19 @@ end
 -- (Lewis, 1.2.0: bars not at the screen's edge, popouts should go sideways
 -- rather than over another bar's buttons.)
 function POPOUT.Auto(b, n)
-    local order = POPOUT.Order(b)
-    if not order then return "up" end
     n = tonumber(n) or 4
-    for _, dir in ipairs(order) do
-        local ok, clear = pcall(POPOUT.Clear, b, dir, n)
-        if ok and clear then return dir end
+    POPOUT.Rects()   -- (the same answer again within a frame: autoSeen)
+    local byN = POPOUT.autoSeen[b]
+    if not byN then byN = {}; POPOUT.autoSeen[b] = byN end
+    if byN[n] then return byN[n] end
+    local order = POPOUT.Order(b)
+    local dir = order and order[1] or "up"
+    for _, d in ipairs(order or {}) do
+        local ok, clear = pcall(POPOUT.Clear, b, d, n)
+        if ok and clear then dir = d break end
     end
-    return order[1]
+    byN[n] = dir
+    return dir
 end
 
 -- The ways Automatic tries for button b, best first, by the shape of its bar
@@ -329,6 +347,7 @@ function RefreshGlow()
         if on then count = count + 1 end
     end
     report.glowing = count
+    PerfStep("highlight")
     if RefreshArrows then RefreshArrows() end
 end
 
@@ -348,6 +367,7 @@ function SetEmpty(emptyState)
             if emptyState[m.name] then emptyName[m.name] = true end
         end
     end
+    PerfStep("finding macros")
     RefreshGlow()
 end
 

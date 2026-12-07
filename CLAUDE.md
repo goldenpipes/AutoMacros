@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.8.0.**
+- **Current version: 1.8.1.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -278,6 +278,21 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.8.1 - update hitches (2026-12-07)
+- Lewis: 90-100 FPS in the open world; C_AddOnProfiler showed AutoMacros with 44 frames over
+  50 ms (peak 237 ms) though its average was ~0. `/amac perf` (Core.lua PerfBegin / PerfStep /
+  PerfEnd, debugprofilestop; steps marked in Update, SetEmpty, RefreshGlow, RefreshArrows,
+  PrepareSecure, ScheduleGlow) prints updates over PERF_MIN 5 ms with their cause
+  (`Schedule(why)` sets perfWhy) and slowest steps. His first run: every update ~58 ms =
+  popout look 24 + popout tabs 18 + popout data 9; many updates were "?" (cause not tagged
+  then; likely the learnRetry loop, now tagged "item data").
+- Fixes: `POPOUT.Rects()` (Bars.lua) = visible buttons' rects read once per frame (GetTime);
+  Layout / Clear loop it, `POPOUT.Auto` memoised per frame (autoSeen[b][n]): it was O(buttons^2)
+  ~4x per popout button. PrepareSecure: items restyled only when `lookStale` (ApplyStyle) or
+  `lookStamp` (bar button size, UI scale, entry count) changed; takes the macro from
+  `ourButtons` (no MacroOnButton per button); sets "n<id>" = 0 once (`cleared`). Untested.
+- Files are LF line endings: PowerShell WriteAllLines turns them CRLF; write with Python/Edit.
 
 ## 1.8.0 - Blessings button (2026-12-07)
 - Lewis: "Paladin blessings button, left click normal blessing, right click greater blessing on
