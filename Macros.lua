@@ -728,6 +728,65 @@ function KnownSpells(m)
     return list
 end
 
+-- The names of the spells on your action buttons now shown (plain spells, not
+-- macros). Seals: the ones you use most are on your bars already, so the
+-- popout leaves them out (SkipOnBars).
+function SpellsOnBars()
+    local on = {}
+    for _, b in ipairs(buttons) do
+        if b:IsVisible() then
+            local ok, slot = pcall(ButtonSlot, b)
+            if ok and slot then
+                local kind, id = GetActionInfo(slot)
+                if Readable(kind) and Readable(id) and kind == "spell" and id then
+                    local name = SpellName(id)
+                    if name then on[name] = true end
+                end
+            end
+        end
+    end
+    return on
+end
+
+-- Leave out the spells already on your bars? Per button (Popout page, Per-Button
+-- Overrides: db.popSkipBar[key] true / false), else the button's own default
+-- (CATALOG skipOnBars: Seals).
+function SkipOnBars(m)
+    -- (nil when nothing is saved: `type(x) == "table" and ...` would give false)
+    local saved = DB().popSkipBar
+    local own = nil
+    if type(saved) == "table" then own = saved[m.key] end
+    if own ~= nil then return own end
+    return m.skipOnBars == true
+end
+
+-- list without the spells on your bars (when SkipOnBars); all of them are
+-- there: the whole list (the button still works)
+function LeaveOutOnBars(m, list)
+    if not SkipOnBars(m) then return list end
+    local on, out = SpellsOnBars(), {}
+    for _, e in ipairs(list) do
+        local name = e.pick or SpellName(e.id)
+        if not (name and on[name]) then out[#out + 1] = e end
+    end
+    if #out == 0 then return list end
+    return out
+end
+
+-- What SpellsOnBars finds, for the buttons that use it, as one string: a bar
+-- change that alters it updates the buttons (Events: BAR_EVENTS, the bar watcher).
+function BarSpellsStamp()
+    local any = false
+    for _, m in ipairs(MACROS) do
+        if m.kind == "spells" and SkipOnBars(m) then any = true end
+    end
+    if not any then return "" end
+    local names = {}
+    for name in pairs(SpellsOnBars()) do names[#names + 1] = name end
+    table.sort(names)
+    return table.concat(names, "|")
+end
+
 -- Raid target icons 1 Star .. 8 Skull (icon files 137001 .. 137008).
 MARKER_NAMES = { "Star", "Circle", "Diamond", "Triangle", "Moon", "Square", "Cross", "Skull" }
 MARKER_FILE = 137000
@@ -831,6 +890,27 @@ function SpellBody(id)
     local name = SpellName(id)
     if not name then return nil end
     return "#showtooltip " .. name .. "\n/cast " .. name
+end
+
+-- What a right-click casts on spell button m, if you know it: Blessings the
+-- Greater one of spell `name` (by name, so any rank; m.greater = { [listed ID]
+-- = greater ID }), Seals Judgement (m.rightSpell, the same for every seal).
+function RightSpell(m, name)
+    if not m then return nil end
+    if m.rightSpell then
+        local rname = SpellName(m.rightSpell)
+        if rname and KnowsSpellName(rname) then return rname end
+        return nil
+    end
+    if not (m.greater and name) then return nil end
+    for base, g in pairs(m.greater) do
+        if SpellName(base) == name then
+            local gname = SpellName(g)
+            if gname and KnowsSpellName(gname) then return gname end
+            return nil
+        end
+    end
+    return nil
 end
 
 -- Gear that only works worn (teleport rings, cloaks, trinkets): shown grey in

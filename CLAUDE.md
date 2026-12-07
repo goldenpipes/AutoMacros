@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.7.0.**
+- **Current version: 1.8.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -243,6 +243,59 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.8.0 - Blessings button (2026-12-07)
+- Lewis: "Paladin blessings button, left click normal blessing, right click greater blessing on
+  target." CATALOG `blessings` (AM_Blessing, "Blessings", kind "spells", byName, autoSpells, class
+  PALADIN, character scope, `greater = GREATER_BLESSINGS`), Class group. Per game in
+  Games\<game>\Lists.lua: `BLESSING_SPELLS` (rank 1 IDs; byName casts the best rank) and
+  `GREATER_BLESSINGS` = { [listed ID] = greater ID }. **Forever, checked on Wowhead Forever's search
+  (2026-12-07):** Might 19740, Wisdom 19742, Kings 20217, Freedom 1044, Protection 1022, Sacrifice
+  6940; Greater Might 25782, Wisdom 25894, Kings 25898. Forever has **no** Salvation, Light or
+  Sanctuary (Light 26650 only "Uncategorized"). Era / TBC also list Salvation 1038 / 25895, Light
+  19977 / 25890, Sanctuary 20911 / 25899 (vanilla IDs, from memory). MoP: Kings, Might (no
+  Greater); retail: Freedom, Protection, Sacrifice (from memory).
+- Lewis (2026-12-07): blessings without a Greater one stay off the button. Lists now: Forever
+  Might / Wisdom / Kings; Era, TBC + Salvation / Light / Sanctuary; MoP and retail empty (no
+  Greater ones there, so no button; `BLESSING_SPELLS = {}`).
+- `GreaterSpell(m, name)` (Macros.lua): the Greater name for spell `name` when known
+  (KnowsSpellName). UpdateCore's spells branch: then body = `#showtooltip <name>` / `/cast [btn:2]
+  <greater>; <name>` and rightCast = greater (bar tooltip "Right-click: ..."). Popout: header
+  attribute `g<id>_<i>` -> entry attribute `spell2` (right-click casts the Greater one); entry
+  tooltip line "Right-click: <greater>". **Confirmed in game** (Lewis, 2026-12-07: "blessings work").
+- Lewis: "something similar for paladin seals". CATALOG `seals` (AM_Seal, "Seals", same shape,
+  `rightSpell = JUDGEMENT`), Class group. GreaterSpell is now **`RightSpell(m, name)`**: m.rightSpell
+  (one spell for every entry) or m.greater (per entry). Right-click = Judgement (my pick; Lewis
+  didn't say). Per game `SEAL_SPELLS` + `JUDGEMENT` 20271. **Forever (Wowhead Forever search,
+  2026-12-07):** Righteousness 21084 / 20154, Crusader 21082, Justice 20164, Light 20165, Wisdom
+  20166, Command 20375 (talent), **Seal of Fury 1311649** (Forever's own: melee Holy damage + absorb
+  with a shield; its judgement taunts); Judgement 20271. Era the same minus Fury; TBC + Vengeance
+  31801 / Blood 31892; MoP Truth 31801, Righteousness 20154, Justice 20164, Insight 20165 (from
+  memory); retail none (`SEAL_SPELLS = {}`). Untested in game.
+- Lewis: the often-used seals are on action buttons already: leave those out of the popout,
+  configurable per button. `SpellsOnBars()` (Macros.lua: names of plain spells on visible
+  `buttons`; macros holding a /cast are not counted), `SkipOnBars(m)` = db.popSkipBar[key]
+  (true / false) else CATALOG `skipOnBars` (Seals only), `LeaveOutOnBars(m, list)` (Update.lua's
+  spells branch, before ChosenFor, so the bar button's seal is one not on your bars; all on bars
+  -> the whole list). `BarSpellsStamp()` / `BarSpellsCheck()` (Events: BAR_EVENTS, the bar
+  watcher, the 3 s login step; `barSpellsSeen` starts "") Schedule an Update when it changes.
+  Per-Button Overrides toggle "Leave out spells on your bars" for every kind "spells" button.
+  First build: SkipOnBars read `type(x) == "table" and x[key]` = **false** (not nil) with nothing
+  saved, so the default never applied. `/amac debug` now prints "spells on your bars" and, per
+  button that leaves them out, the spells it knows. **Confirmed** (Lewis, 2026-12-07: "its
+  workin"). Multi-pin: two popouts pinned at once seen in his screenshots.
+- Lewis: pin more than one popout at a time. Popout.lua now has a pool `FLYOUTS` of
+  `POPOUT_SLOTS` 6 secure popouts (`NewFlyout(k)`: AutoMacrosFlyout, AutoMacrosFlyout2..6, each
+  with `f.entries`, `f.slot`, its own pin button `f.pin` (BuildPinButton(f), AutoMacrosPinButton,
+  ..2..6)); `flyout` / `entries` = the first. Header refs flyout<k>, pin<k>, e<k>_<i>, attribute
+  "count". OPEN_SNIPPET: this button's popout pinned and shown -> nothing; else the first popout
+  not pinned (none free -> none opens). Entry post snippets hide their own slot's popout.
+  `IsPinned(f)`, `FlyoutFor(id)` (shown popout whose "open" is id), OpenFlyout(button, redraw, f),
+  PinChanged(f, on). One shared mover (BuildMover; "slot" attribute set by the pin's combat drag
+  start). Untested in game.
+- 2026-12-07: **Python is gone from this PC** (only the WindowsApps store stub answers `python`;
+  it worked earlier the same day). luacheck now run with GOG Galaxy's bundled
+  `C:\Program Files (x86)\GOG Galaxy\python\python.exe` (3.7.3) until Python is reinstalled.
 
 ## 1.7.0 - Camping button (2026-12-05)
 - Lewis: First Aid Kit, Lodestone and all other camping items need their own button; they were

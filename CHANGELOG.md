@@ -4,6 +4,22 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.8.0 - 2026-12-07
+
+### Added
+- A **Blessings** button for Paladins. Pick a blessing in its popout; a left-click casts it, a
+  right-click casts its Greater Blessing on your target (when you know it), and the tooltip
+  says which. Right-clicking a blessing in the popout casts the Greater one too. Only
+  blessings that have a Greater one are on it: Might, Wisdom and Kings on WoW Forever (also
+  Salvation, Light and Sanctuary on Classic Era and TBC).
+- A **Seals** button for Paladins. Pick a seal in its popout; a left-click puts it on, a
+  right-click casts Judgement. Right-clicking a seal in the popout casts Judgement too. On WoW
+  Forever: Righteousness, the Crusader, Justice, Light, Wisdom, Command and Fury. Seals you
+  already have on an action bar are left out of its popout; switch that off (or on for another
+  spell button) under Popout > Per-Button Overrides, "Leave out spells on your bars".
+- **Pin several popouts at once.** Pinning one no longer stops other buttons' popouts from
+  opening, so you can keep up to six open, each where you dragged it.
+
 ## 1.7.0 - 2026-12-05
 
 ### Added

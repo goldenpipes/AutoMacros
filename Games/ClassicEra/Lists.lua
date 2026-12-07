@@ -39,6 +39,16 @@ TRACKING_SPELLS = {
 PET_SPELLS = { 688, 697, 712, 691, 1122 }
 -- Hunter aspects (every rank; the button keeps the best one of each name).
 ASPECT_SPELLS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 13163, 5118, 13159, 13161, 20043, 20190 }
+-- Paladin blessings (rank 1 of each; the button keeps the best rank of each name)
+-- and their Greater ones, cast by right-click; only blessings with a Greater one
+-- (Lewis). IDs as in vanilla, from memory.
+BLESSING_SPELLS = { 19740, 19742, 20217, 1038, 19977, 20911 }
+GREATER_BLESSINGS = { [19740] = 25782, [19742] = 25894, [20217] = 25898,
+    [1038] = 25895, [19977] = 25890, [20911] = 25899 }
+-- Paladin seals (rank 1 of each) and Judgement, cast by right-click. Vanilla IDs,
+-- from memory.
+SEAL_SPELLS = { 21084, 20154, 21082, 20164, 20165, 20166, 20375 }
+JUDGEMENT = 20271
 -- Mage portals (the first one is the button's icon).
 PORTAL_SPELLS = { 10059, 11417, 11416, 11418, 11419, 11420 }
 

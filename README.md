@@ -13,6 +13,13 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.8.0** (2026-12-07)
+- **Blessings** button (Paladins): left-click casts the blessing picked in the popout, right-click
+  its Greater Blessing on your target.
+- **Seals** button (Paladins): left-click puts on the seal picked in the popout, right-click casts
+  Judgement. Seals already on your bars stay out of its popout (a per-button setting).
+- Pin several popouts open at once.
+
 **1.7.0** (2026-12-05)
 - **Camping** button (WoW Forever): campfire kits, First Aid Kit, Lodestone, Fish Bowl, the Cozy Sleeping Bag and the
   other camp features. They were on Other Buffs before.
@@ -95,7 +102,7 @@ you like: no extra bar to place, unlike AutoBar.
 | Restore Mana | Water | Armor, Resistance, Haste, Spell Power | Quest Item | Weapon Swap (two-hander or one-hander and shield) | Mage Comprehend scrolls |  |
 | Rage Potion | Food & Drink | Other Buffs | Explosives | | Warlock Summon Demon |  |
 | Bandage | Buff Food | Flask | Professions | | Hunter Aspects |  |
-| Debuff Cure | | Weapon Buff | Tracking | | |  |
+| Debuff Cure | | Weapon Buff | Tracking | | Paladin Blessings (right-click: Greater Blessing), Paladin Seals (right-click: Judgement) |  |
 | | | Enemy Debuff (nets, glue, Bag of Marbles) | Utility Buff (speed, immunity, escapes) | | |  |
 | | | | Openable Items (clams, crates, lockboxes) | | |  |
 | | | | Fishing (puts your pole on and your weapons back; lures in the popout) | | |  |

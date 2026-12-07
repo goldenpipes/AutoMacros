@@ -1,4 +1,4 @@
--- AutoMacros 1.7.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.8.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -36,7 +36,8 @@ end
 
 HEARTHSTONE = 6948
 -- The spell and item ID lists that differ between games (TRAVEL_SPELLS,
--- PROFESSION_SPELLS, TRACKING_SPELLS, PORTAL_SPELLS, PET_SPELLS, ASPECT_SPELLS, HS_RANK, CREATE_HS,
+-- PROFESSION_SPELLS, TRACKING_SPELLS, PORTAL_SPELLS, PET_SPELLS, ASPECT_SPELLS, BLESSING_SPELLS,
+-- GREATER_BLESSINGS, SEAL_SPELLS, JUDGEMENT, HS_RANK, CREATE_HS,
 -- MANA_GEM_RANK, CONJURE_GEM, WATER_RANK, CONJURE_WATER, FOOD_RANK,
 -- CONJURE_FOOD) are in Games\<game>\Lists.lua; only the running game's file
 -- sets them (Game.lua).
@@ -764,6 +765,17 @@ CATALOG = {
     { key = "aspects", name = "AM_Aspect", title = "Aspects", empty = "Aspects", label = "aspects",
       kind = "spells", spells = ASPECT_SPELLS, byName = true, autoSpells = true, class = "HUNTER",
       scope = "character" },
+    -- Paladin blessings; the popout picks which one. Left-click casts it,
+    -- right-click its Greater one (GREATER_BLESSINGS) when you know that.
+    -- On by itself once you know one (autoSpells).
+    { key = "blessings", name = "AM_Blessing", title = "Blessings", empty = "Blessings", label = "blessings",
+      kind = "spells", spells = BLESSING_SPELLS, byName = true, autoSpells = true, class = "PALADIN",
+      greater = GREATER_BLESSINGS, scope = "character" },
+    -- Paladin seals; the popout picks which one. Left-click puts it on,
+    -- right-click casts Judgement (rightSpell) when you know it.
+    { key = "seals", name = "AM_Seal", title = "Seals", empty = "Seals", label = "seals",
+      kind = "spells", spells = SEAL_SPELLS, byName = true, autoSpells = true, class = "PALADIN",
+      rightSpell = JUDGEMENT, skipOnBars = true, scope = "character" },
     -- Raid target icons: left-click marks your target (/tm), right-click
     -- places it as a world marker (/wm, where the game has them); pings (/ping)
     -- in the same popout. The popout picks which one a click uses. Off until

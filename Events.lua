@@ -106,6 +106,17 @@ function BarChanged()
     return changed
 end
 
+-- Seals (SkipOnBars): a spell put on or taken off a bar changes the popout
+-- (starts empty: the first check after login, once the bar buttons are found,
+-- updates the buttons if any of those spells are on your bars)
+barSpellsSeen = ""
+function BarSpellsCheck()
+    local ok, stamp = pcall(BarSpellsStamp)
+    if not ok then return end
+    if stamp ~= barSpellsSeen then Schedule() end
+    barSpellsSeen = stamp
+end
+
 function WatchBars(elapsed)
     sinceCheck = sinceCheck + elapsed
     if sinceCheck < 0.25 then return end
@@ -127,6 +138,7 @@ function WatchBars(elapsed)
     if math.floor(now * 2) == math.floor((now - step) * 2) then return end   -- compare twice a second
     local ok, changed = pcall(BarChanged)
     if ok and changed then
+        BarSpellsCheck()
         local ok2, err = pcall(RefreshGlow)
         if not ok2 then Fail("highlight/popout", err) end
         if report.afterUpdate then pcall(report.afterUpdate) end   -- the settings page's glow
@@ -371,6 +383,7 @@ frame:SetScript("OnEvent", function(_, event)
         end
     elseif BAR_EVENTS[event] then
         ScheduleGlow()
+        BarSpellsCheck()
     else
         if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then FishWatch() end
         if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
@@ -381,6 +394,7 @@ frame:SetScript("OnEvent", function(_, event)
                 local okHs, errHs = pcall(UI.RemoveHealthstoneMacro)   -- (0.95.0, per character)
                 if not okHs then Fail("removing the old healthstone macro", errHs) end
                 SafeCollect()
+                BarSpellsCheck()
                 local ok, err = pcall(RefreshGlow)
                 if not ok then Fail("highlight/popout", err) end
                 -- (by now the bags have been read and buttons switched on)
@@ -655,6 +669,23 @@ SlashCmdList["AUTOMACROS"] = function(msg)
                 tostring(report.barLayout and report.barLayout[m.name] or "-"),
                 tostring(type(pl) == "table" and pl[m.key] or "-"),
                 tostring(type(pd) == "table" and pd[m.key] or "auto")))
+        end
+        -- (Seals: what "Leave out spells on your bars" sees)
+        local okS, on = pcall(SpellsOnBars)
+        local names = {}
+        if okS then for n in pairs(on) do names[#names + 1] = n end end
+        table.sort(names)
+        Print("  spells on your bars: " .. (okS and (#names > 0 and table.concat(names, ", ") or "none")
+            or ("error: " .. tostring(on))))
+        for _, m in ipairs(MACROS) do
+            if m.kind == "spells" and SkipOnBars(m) then
+                local ok2, ids = pcall(function()
+                    local t = {}
+                    for _, e in ipairs(KnownSpells(m)) do t[#t + 1] = tostring(e.pick or SpellName(e.id)) end
+                    return table.concat(t, ", ")
+                end)
+                Print("  " .. m.title .. " leaves them out; knows: " .. tostring(ids))
+            end
         end
         local probe = _G["ActionButton1"]
         if probe then

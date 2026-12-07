@@ -48,6 +48,12 @@ TRACKING_SPELLS = {
 PET_SPELLS = { 688, 697, 712, 691, 30146, 1122, 112866, 112867, 112868, 112869, 112870 }
 -- Hunter aspects (every rank; the button keeps the best one of each name).
 ASPECT_SPELLS = { 13165, 109260, 5118, 13159 }
+-- Paladin blessings: only ones with a Greater one, and MoP has none, so no button.
+BLESSING_SPELLS = {}
+-- Paladin seals and Judgment (right-click). From memory, unverified: Truth 31801,
+-- Righteousness 20154, Justice 20164, Insight 20165.
+SEAL_SPELLS = { 31801, 20154, 20164, 20165 }
+JUDGEMENT = 20271
 -- Mage portals, in the same order (the first one is the button's icon).
 PORTAL_SPELLS = {
     10059, 11417, 11416, 11418, 11419, 11420,

@@ -364,7 +364,7 @@ UI.BUTTON_GROUPS = {
     { name = "Utility", keys = { "travel", "questitem", "explosives", "professions", "tracking", "utility",
         "openable", "fishing", "camping" } },
     { name = "Gear", keys = { "trinket1", "trinket2", "weaponswap" } },
-    { name = "Class", keys = { "portals", "comprehend", "pets", "aspects" } },
+    { name = "Class", keys = { "portals", "comprehend", "pets", "aspects", "blessings", "seals" } },
     { name = "Group", keys = { "marker" } },
 }
 
@@ -628,6 +628,18 @@ function UI.OwnPopoutItems()
                 elseif v == "off" then db.popMini[e.key] = false
                 else db.popMini[e.key] = nil end
                 pcall(RefreshBandageMarks)
+            end },
+        -- spell buttons: leave out the spells already on your bars (Seals: on)
+        { type = "toggle", label = "Leave out spells on your bars",
+            when = function() local e = UI.PopoutEntry(); return e ~= nil and e.kind == "spells" end,
+            get = function() local e = UI.PopoutEntry(); return e ~= nil and SkipOnBars(e) end,
+            set = function(v)
+                local e = UI.PopoutEntry()
+                if not e then return end
+                local db = DB()
+                if type(db.popSkipBar) ~= "table" then db.popSkipBar = {} end
+                db.popSkipBar[e.key] = v and true or false
+                Schedule()
             end },
         -- its own hover color ("Global" = the one under Global Behavior)
         { type = "color", label = "Hover", key = "entryHover_" .. UI.PopoutEntry().key, alpha = true },

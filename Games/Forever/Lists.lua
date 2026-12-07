@@ -40,6 +40,18 @@ TRACKING_SPELLS = {
 PET_SPELLS = { 688, 697, 712, 691, 1122 }
 -- Hunter aspects (every rank; the button keeps the best one of each name).
 ASPECT_SPELLS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 13163, 5118, 13159, 13161, 20043, 20190 }
+-- Paladin blessings (rank 1 of each; the button keeps the best rank of each name)
+-- and their Greater ones, cast by right-click. Forever (Wowhead Forever, 2026-12-07):
+-- only blessings with a Greater one (Lewis): Might, Wisdom, Kings (Freedom, Protection,
+-- Sacrifice have none; Salvation, Light, Sanctuary aren't in Forever).
+BLESSING_SPELLS = { 19740, 19742, 20217 }
+GREATER_BLESSINGS = { [19740] = 25782, [19742] = 25894, [20217] = 25898 }
+-- Paladin seals (rank 1 of each; the button keeps the best rank of each name) and
+-- Judgement, cast by right-click. Wowhead Forever (2026-12-07): Righteousness 21084 /
+-- 20154, Crusader 21082, Justice 20164, Light 20165, Wisdom 20166, Command 20375
+-- (talent), Fury 1311649 (Forever's own).
+SEAL_SPELLS = { 21084, 20154, 21082, 20164, 20165, 20166, 20375, 1311649 }
+JUDGEMENT = 20271
 -- Mage portals (the first one is the button's icon).
 PORTAL_SPELLS = { 10059, 11417, 11416, 11418, 11419, 11420 }
 

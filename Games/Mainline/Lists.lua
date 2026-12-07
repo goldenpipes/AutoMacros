@@ -50,6 +50,10 @@ TRACKING_SPELLS = {
 PET_SPELLS = { 688, 697, 366222, 691, 30146 }
 -- Hunter aspects (every rank; the button keeps the best one of each name).
 ASPECT_SPELLS = { 186257, 186265, 186289, 193530, 61648 }
+-- Paladin blessings: only ones with a Greater one, and retail has none, so no button.
+BLESSING_SPELLS = {}
+-- Paladin seals: none on retail, so no button.
+SEAL_SPELLS = {}
 -- Mage portals, in the same order (the first one is the button's icon).
 PORTAL_SPELLS = {
     10059, 11417, 11416, 11418, 11419, 11420,

@@ -167,7 +167,8 @@ function UpdateCore()
             flyoutItems[m.name] = scrolls
             body, id = ScrollBody(m, scrolls)
         elseif m.kind == "spells" then
-            local list = KnownSpells(m)
+            -- (Seals: without the ones on your bars, SkipOnBars)
+            local list = LeaveOutOnBars(m, KnownSpells(m))
             flyoutItems[m.name] = list
             id = ChosenFor(m, list)   -- (Tracking: the one switched on)
             body = id and SpellBody(id) or nil
@@ -176,6 +177,16 @@ function UpdateCore()
             -- flask), in place of the "?" that lets the game pick
             local _, entry = ChosenFor(m, list)
             if entry and entry.icon then fixedIcon = entry.icon end
+            -- Blessings: right-click casts the Greater one (on your target, as /cast
+            -- does); Seals: Judgement
+            if m.greater or m.rightSpell then
+                local name = id and SpellName(id)
+                local g = RightSpell(m, (entry and entry.pick) or name)
+                if g and name then
+                    body = "#showtooltip " .. name .. "\n/cast [btn:2] " .. g .. "; " .. name
+                end
+                rightCast[m.name] = (g and name) and g or nil   -- (for its tooltip, see RightClickHint)
+            end
         elseif m.order then
             -- a button of your own: what you carry or know of it, in your order
             local list = {}
