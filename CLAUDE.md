@@ -352,6 +352,13 @@ Every change is checked against these before it is handed over. Not published an
   (`cursorEvent`) starts the OnUpdate (`StartWatch`), which stops itself 3 s after the cursor is
   empty; clients without that event keep the old polling. Untested in game, incl. that
   CURSOR_CHANGED fires on Forever and in the uiforever simulator.
+- Lewis tested the efficiency build ("Works, release it"; not itemised what he checked).
+  **Committed and pushed** 2026-12-07 (e01df54, eb99c67). **Released** 2026-12-07 as a **full
+  release** v1.8.0 (notes: the full changelog), Latest on GitHub; CurseForge upload run
+  47930304681, file id 10122611, type release. README changed (New features 1.8.0, Class
+  column): Lewis to paste it into CurseForge.
+- 2026-12-07: git is now Git for Windows on PATH (`git` works in the shell; GitHub Desktop's
+  bundled copy is gone).
 
 ## 1.7.0 - Camping button (2026-12-05)
 - Lewis: First Aid Kit, Lodestone and all other camping items need their own button; they were
