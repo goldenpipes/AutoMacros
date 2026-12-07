@@ -939,10 +939,7 @@ MacroOnButton = function(b)
     local text = GetActionText and GetActionText(slot)
     if not Readable(text) then return nil end
     if type(text) == "string" and text ~= "" then
-        for idx, mm in pairs(macroAt) do
-            if GetMacroInfo(idx) == text then return mm end
-        end
-        return nil
+        return macroByName[text]   -- (SetEmpty: our macros by their names now)
     end
     return macroAt[id]
 end
@@ -1023,11 +1020,24 @@ function ButtonIconTexture(b)
     return t and t.GetTexture and t or nil
 end
 
+-- The bar buttons holding one of our macros (RefreshArrows, which looks at
+-- every button whenever the bars or macros change): list, and button -> macro.
+-- The marks below run on busy events (auras, cooldowns), so they look only at these.
+ourButtons = {}
+
+-- A mark on a button no longer holding ours: hidden.
+function HideStale(store)
+    for b, f in pairs(store) do
+        if not ourButtons[b] and f.Hide then f:Hide() end
+    end
+end
+
 function RefreshActiveOverlays()
-    for _, b in ipairs(buttons or {}) do
+    HideStale(activeOverlays)
+    for _, b in ipairs(ourButtons) do
         local o = activeOverlays[b]
         local show = false
-        local m = MacroOnButton(b)
+        local m = ourButtons[b]
         if m and m.key == "aspects" and b:IsVisible() then
             local list = flyoutItems[m.name]
             local _, entry = ChosenFor(m, list or {})
@@ -1167,8 +1177,11 @@ end
 
 function RefreshBandageMarks()
     local icon, expires = RecentlyBandaged()
-    for _, b in ipairs(buttons or {}) do
-        local m = MacroOnButton(b)
+    HideStale(bandageMarks)
+    HideStale(spellCooldownMarks)
+    HideStale(makeFlashes)
+    for _, b in ipairs(ourButtons) do
+        local m = ourButtons[b]
         local minis = m ~= nil and MiniCooldownsOn(m)
         local mine = minis and m.key == "bandage" and b:IsVisible()
         -- top left: Recently Bandaged
@@ -1249,8 +1262,7 @@ function HealthstoneSpells()
     return t
 end
 
-HealthstoneWatch = CreateFrame("Frame")
-pcall(HealthstoneWatch.RegisterUnitEvent, HealthstoneWatch, "UNIT_SPELLCAST_SUCCEEDED", "player")
+HealthstoneWatch = CreateFrame("Frame")   -- (events: SyncEventFrames)
 HealthstoneWatch:SetScript("OnEvent", function(_, _, unit, _, spellID)
     if unit ~= "player" or not Readable(spellID) then return end
     local item = (healthstoneSpells or HealthstoneSpells())[spellID]
@@ -1327,10 +1339,22 @@ end
 
 function RefreshCountdowns()
     local soonest
-    for _, b in ipairs(buttons or {}) do
+    -- (a button that no longer holds ours: its countdown as the game had it)
+    local mineCd = {}
+    for _, b in ipairs(ourButtons) do
+        local cd = ButtonCooldownFrame(b)
+        if cd then mineCd[cd] = true end
+    end
+    for cd, v in pairs(countdownOrig) do
+        if not mineCd[cd] then
+            pcall(cd.SetCountdownAbbrevThreshold, cd, v)
+            countdownOrig[cd] = nil
+        end
+    end
+    for _, b in ipairs(ourButtons) do
         local cd = ButtonCooldownFrame(b)
         local short = false
-        if cd and MacroOnButton(b) then
+        if cd then
             local ok, slot = pcall(ButtonSlot, b)
             local start, duration
             if ok and slot and GetActionCooldown then
@@ -1372,33 +1396,79 @@ function RefreshCountdowns()
     end
 end
 
-CountdownFrame = CreateFrame("Frame")
-for _, ev in ipairs({ "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN",
-        "ACTIONBAR_SLOT_CHANGED", "PLAYER_ENTERING_WORLD" }) do
-    pcall(CountdownFrame.RegisterEvent, CountdownFrame, ev)
+CountdownFrame = CreateFrame("Frame")   -- (events: SyncEventFrames)
+COUNTDOWN_EVENTS = { "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN",
+    "ACTIONBAR_SLOT_CHANGED", "PLAYER_ENTERING_WORLD" }
+-- (cooldown events come many times a second in combat: one look a frame later
+-- for all of them, and none while no bar button holds ours)
+countdownQueued = false
+function RunCountdowns()
+    countdownQueued = false
+    pcall(RefreshCountdowns)
 end
 CountdownFrame:SetScript("OnEvent", function()
+    if countdownQueued or (#ourButtons == 0 and not next(countdownOrig)) then return end
     if C_Timer and C_Timer.After then
-        C_Timer.After(0, function() pcall(RefreshCountdowns) end)
+        countdownQueued = true
+        C_Timer.After(0, RunCountdowns)
     else
-        pcall(RefreshCountdowns)
+        RunCountdowns()
     end
 end)
 
-ActiveIconFrame = CreateFrame("Frame")
-for _, ev in ipairs({ "UNIT_AURA", "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_FORMS",
-        "ACTIONBAR_UPDATE_STATE", "ACTIONBAR_SLOT_CHANGED", "PLAYER_ENTERING_WORLD" }) do
-    pcall(ActiveIconFrame.RegisterEvent, ActiveIconFrame, ev)
+ActiveIconFrame = CreateFrame("Frame")   -- (events: SyncEventFrames)
+OVERLAY_EVENTS = { "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_FORMS",
+    "ACTIONBAR_UPDATE_STATE", "ACTIONBAR_SLOT_CHANGED", "PLAYER_ENTERING_WORLD" }
+overlayQueued = false
+function RunOverlays()
+    overlayQueued = false
+    pcall(RefreshActiveOverlays)
 end
 ActiveIconFrame:SetScript("OnEvent", function(_, ev, unit)
     if ev == "UNIT_AURA" and unit ~= "player" then return end
-    -- (a frame later: the bar has redrawn its icon by then)
+    if overlayQueued then return end
+    -- (a frame later: the bar has redrawn its icon by then; one for many events)
     if C_Timer and C_Timer.After then
-        C_Timer.After(0, function() pcall(RefreshActiveOverlays) end)
+        overlayQueued = true
+        C_Timer.After(0, RunOverlays)
     else
-        pcall(RefreshActiveOverlays)
+        RunOverlays()
     end
 end)
+
+-- Event frames listen only while a button on your bars needs them: nothing on
+-- your bars that uses them = no events at all. Unit events for "player" only
+-- (RegisterUnitEvent; everyone's, checked in the handler, where it is missing).
+function SetEventsOn(f, on, events, unitEvents)
+    on = on and true or false
+    if not f or f.amOn == on then return end
+    f.amOn = on
+    for _, ev in ipairs(events or {}) do
+        if on then pcall(f.RegisterEvent, f, ev) else pcall(f.UnregisterEvent, f, ev) end
+    end
+    for ev, unit in pairs(unitEvents or {}) do
+        if not on then
+            pcall(f.UnregisterEvent, f, ev)
+        elseif not pcall(f.RegisterUnitEvent, f, ev, unit) then
+            pcall(f.RegisterEvent, f, ev)
+        end
+    end
+end
+
+function SyncEventFrames()
+    local aspects, marks, health = false, false, false
+    for _, b in ipairs(ourButtons) do
+        local key = ourButtons[b].key
+        if key == "aspects" then aspects = true end
+        if MINI_BUTTONS[key] then marks = true end
+        if key == "healthpot" then health = true end
+    end
+    SetEventsOn(CountdownFrame, #ourButtons > 0 or next(countdownOrig) ~= nil, COUNTDOWN_EVENTS)
+    -- (aspect overlays; Recently Bandaged and the healthstone flash come with UNIT_AURA too)
+    SetEventsOn(ActiveIconFrame, aspects or marks, OVERLAY_EVENTS, { UNIT_AURA = "player" })
+    SetEventsOn(CooldownFrame, marks or next(cooldownSpell) ~= nil, { "SPELL_UPDATE_COOLDOWN" })
+    SetEventsOn(HealthstoneWatch, health, nil, { UNIT_SPELLCAST_SUCCEEDED = "player" })
+end
 
 RefreshArrows = function()
     local enabled = DB().noFlyout ~= true
@@ -1406,9 +1476,11 @@ RefreshArrows = function()
     report.onBar = {}
     report.barLayout = {}   -- vertical / horizontal bar per button (POPOUT.CheckLayout; /amac debug)
     report.barDir = {}   -- which way Automatic opens each button's popout on your bars (the Buttons page shows it)
+    local ours = {}
     for _, b in ipairs(buttons) do
         HookButton(b)
         local mine = MacroOnButton(b)
+        if mine then ours[#ours + 1] = b; ours[b] = mine end
         ApplyLabel(b, mine)
         local m = enabled and mine or nil
         -- on a bar you can see (popouts on or off): the settings mark buttons that are on none
@@ -1441,6 +1513,7 @@ RefreshArrows = function()
             end
         end
     end
+    ourButtons = ours   -- (the cooldown, aspect and bandage marks only look at these)
     report.tabs = tabs
     for _, f in ipairs(FLYOUTS) do
         if f:IsShown() and f.button and not InCombatLockdown() then
@@ -1449,6 +1522,7 @@ RefreshArrows = function()
             if (not list or #list < 2 or not enabled) and not IsPinned(f) then f:Hide() end
         end
     end
+    pcall(SyncEventFrames)
     pcall(RefreshActiveOverlays)
     local ok, err = pcall(PrepareSecure)   -- (the popouts open from what this hands over)
     if not ok then Fail("popout", err) end

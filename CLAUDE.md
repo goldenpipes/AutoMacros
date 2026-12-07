@@ -90,6 +90,41 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Then copy the build into the game: `& .\tools\sync_forever.ps1` (see Folders). Lewis's
   own Lua edits only reach the game after the next copy.
 
+## House rules (Lewis, 2026-12-07: modelled on EllesmereUI's CONTRIBUTING.md, internal only)
+Every change is checked against these before it is handed over. Not published anywhere.
+1. **Zero cost unless used.** A button or setting that is off, or not on any bar, costs
+   nothing: no events registered, no hooks doing work, no OnUpdate, no tickers. Frames may be
+   created inert at load; register events only while something needs them (see
+   `SyncEventFrames` / `SetEventsOn` in Popout.lua, run from RefreshArrows).
+2. **No behavior change without opt-in.** New settings default OFF unless Lewis asks for it on
+   (as he did for Seals leaving out spells on your bars). Bug fixes may change behavior.
+   New built-in buttons stay off until the player has something for them (AutoEnable).
+3. **Low cost when used.** Event-driven, never OnUpdate polling (an OnUpdate only while
+   something is shown or being dragged, and stopping itself); no wall-clock timers as logic
+   gates; no per-event table building in hot paths; loop `ourButtons`, never all `buttons`,
+   on busy events; coalesce bursts to one run per frame; unit events via RegisterUnitEvent.
+4. **Zero taint, zero Lua errors.** Never call protected functions in combat (InCombatLockdown
+   checks; secure snippets for what must work in combat); hooksecurefunc / HookScript only,
+   never replace Blizzard functions; pcall around anything another addon or client may lack.
+   Any game value compared or used as a key goes through Readable (retail secrets).
+5. **Every client.** One codebase for Forever, Classic Era, TBC, MoP and retail. A change for
+   one client must not affect another; per-game things go in `Games\<game>\Lists.lua`, not `if`
+   checks. Prefer the `C_` API forms (C_Item, C_Spell, C_Container) with the old global as the
+   fallback. Say which clients a change was tested on.
+- **Code style:** Lua 5.1 only (no goto / labels); **ASCII only** in code, comments and strings
+  (checked 2026-12-07: all files are); match the surrounding code and copy the nearest existing
+  example (settings items, widgets); reuse shared helpers instead of writing copies.
+- **Comments brief:** only what is needed to understand the code; no restating a line, **no
+  change history or "(Lewis)" in new comments** (that goes here and in CHANGELOG.md). Older
+  comments still have some (49 lines); trim them when touching that code, not in one sweep.
+- **Other addons' code:** never read, search or summarize another addon's code unless it has an
+  open-source licence or its author allows it (DaylightUI's AGENTS.md allows reading to learn,
+  never copying; EllesmereUI's PLUGINS_API.md / SKINNING_API.md are written for plugin
+  authors). Check the licence first. Only original code, nothing copied.
+- **Research:** Blizzard's UI source (Gethe/wow-ui-source via `gh api`) and game data on
+  wago.tools or Wowhead.
+- **One focused change at a time**; screenshots (before/after) from Lewis for anything visual.
+
 ## Code layout (since 0.102.0)
 - **Per-game files (since 0.121.0, Lewis: keep each game's things separate; only files a
   game needs go in its subfolder).** `Game.lua` loads first and sets `GAME` from the
@@ -296,6 +331,27 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - 2026-12-07: **Python is gone from this PC** (only the WindowsApps store stub answers `python`;
   it worked earlier the same day). luacheck now run with GOG Galaxy's bundled
   `C:\Program Files (x86)\GOG Galaxy\python\python.exe` (3.7.3) until Python is reinstalled.
+
+- Lewis (before releasing 1.8.0): "as light and efficient as possible". Changes (untested):
+  `ourButtons` (Popout.lua; RefreshArrows fills it: list + button -> macro) is what
+  RefreshActiveOverlays / RefreshBandageMarks / RefreshCountdowns loop over (was all ~317
+  buttons, with MacroOnButton on each); `HideStale(store)` hides marks on buttons no longer ours;
+  RefreshCountdowns puts back thresholds of cooldown frames not ours. `macroByName` (Bars.lua,
+  SetEmpty: GetMacroInfo name -> macro) replaces MacroOnButton's GetMacroInfo per macro.
+  UNIT_AURA via RegisterUnitEvent player; cooldown / aura / SPELL_UPDATE_COOLDOWN handlers
+  coalesced to one C_Timer.After(0) (countdownQueued, overlayQueued, cooldownQueued).
+  GET_ITEM_INFO_RECEIVED only Schedules while learnWaiting or for an item in report.have.
+  BarSpellsCheck runs in ScheduleGlow's run (once per burst of slot events).
+  **Rule for new code: never loop over all `buttons` on a frequent event (auras, cooldowns,
+  combat); loop `ourButtons`; coalesce bursty events; RegisterUnitEvent for unit events.**
+  Not done: caching hot globals in locals (ns -> _G __index costs a little per global call).
+- House rules adopted (see House rules). Then: `SyncEventFrames` (Popout.lua, end of
+  RefreshArrows) registers CountdownFrame (any of ours on a bar), ActiveIconFrame (aspects or
+  bandage / healthpot on a bar; UNIT_AURA player), CooldownFrame (those, or cooldownSwap
+  spells), HealthstoneWatch (healthpot on a bar); nothing at load. Bar watcher: CURSOR_CHANGED
+  (`cursorEvent`) starts the OnUpdate (`StartWatch`), which stops itself 3 s after the cursor is
+  empty; clients without that event keep the old polling. Untested in game, incl. that
+  CURSOR_CHANGED fires on Forever and in the uiforever simulator.
 
 ## 1.7.0 - Camping button (2026-12-05)
 - Lewis: First Aid Kit, Lodestone and all other camping items need their own button; they were

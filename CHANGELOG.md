@@ -20,6 +20,14 @@ the beta.
 - **Pin several popouts at once.** Pinning one no longer stops other buttons' popouts from
   opening, so you can keep up to six open, each where you dragged it.
 
+### Changed
+- Lighter in raids and combat: the addon now reacts only to your own auras, handles bursts of
+  cooldown events once per frame, only looks at the bar buttons holding its macros, and no
+  longer refreshes its buttons whenever any item info loads (only for items in your bags).
+- Its cooldown, aspect and bandage watchers now listen only while a button that needs them is
+  on your bars, and the check for drag-and-drop onto your bars runs only while something is on
+  the cursor.
+
 ## 1.7.0 - 2026-12-05
 
 ### Added

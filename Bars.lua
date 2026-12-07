@@ -199,6 +199,7 @@ function BLIZZ_ART.ItemSize(f)
 end
 glows = {}          -- button -> border frame
 macroAt = {}        -- macro index -> macro, for every macro we manage
+macroByName = {}    -- its name now -> macro (MacroOnButton; one lookup, not one per macro)
 -- (RefreshArrows, MacroOnButton: defined with the flyout, below)
 emptyName = {}      -- macro name -> true while its category is empty
 
@@ -334,6 +335,7 @@ end
 function SetEmpty(emptyState)
     emptyName = {}
     macroAt = {}
+    macroByName = {}
     -- found again rather than read from the remembered slots: renaming a macro
     -- earlier in this update may have moved the others (see FindMacro)
     for _, m in ipairs(MACROS) do
@@ -341,6 +343,8 @@ function SetEmpty(emptyState)
         if idx then
             Remember(m, idx)
             macroAt[idx] = m
+            local name = GetMacroInfo(idx)
+            if name then macroByName[name] = m end
             if emptyState[m.name] then emptyName[m.name] = true end
         end
     end

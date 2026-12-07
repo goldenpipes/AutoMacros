@@ -104,10 +104,21 @@ function CooldownWatch()
 end
 
 CooldownFrame = CreateFrame("Frame")
-pcall(CooldownFrame.RegisterEvent, CooldownFrame, "SPELL_UPDATE_COOLDOWN")
-CooldownFrame:SetScript("OnEvent", function()
+-- (comes on every global cooldown in combat: one look a frame later for all)
+cooldownQueued = false
+function RunCooldownWatch()
+    cooldownQueued = false
     if next(cooldownSpell) then pcall(CooldownWatch) end
     pcall(RefreshBandageMarks)   -- (the Bandage button's cooldown icon, Popout.lua)
+end
+CooldownFrame:SetScript("OnEvent", function()
+    if cooldownQueued then return end
+    if C_Timer and C_Timer.After then
+        cooldownQueued = true
+        C_Timer.After(0, RunCooldownWatch)
+    else
+        RunCooldownWatch()
+    end
 end)
 
 function UpdateCore()

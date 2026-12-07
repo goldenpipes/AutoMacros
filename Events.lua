@@ -65,6 +65,7 @@ function ScheduleGlow()
     local function run()
         glowTimerSet = false
         RefreshGlow()
+        BarSpellsCheck()   -- (Seals: a spell put on or taken off a bar)
         -- a button dragged onto a bar (or off one): the settings page's glow follows
         if report.afterUpdate then pcall(report.afterUpdate) end
     end
@@ -117,6 +118,15 @@ function BarSpellsCheck()
     barSpellsSeen = stamp
 end
 
+-- CURSOR_CHANGED (where the client has it) starts the watch; the OnUpdate
+-- runs only until 3 seconds after the cursor is empty again.
+cursorEvent = false
+function OnWatch(_, elapsed) WatchBars(elapsed) end
+function StartWatch()
+    watchUntil = GetTime() + 3
+    frame:SetScript("OnUpdate", OnWatch)
+end
+
 function WatchBars(elapsed)
     sinceCheck = sinceCheck + elapsed
     if sinceCheck < 0.25 then return end
@@ -134,7 +144,11 @@ function WatchBars(elapsed)
         local ok, what = pcall(GetCursorInfo)
         if ok and what then watchUntil = now + 3 end
     end
-    if now > watchUntil then return end
+    if now > watchUntil then
+        -- (with CURSOR_CHANGED this only runs while watching: it stops itself)
+        if cursorEvent then frame:SetScript("OnUpdate", nil) end
+        return
+    end
     if math.floor(now * 2) == math.floor((now - step) * 2) then return end   -- compare twice a second
     local ok, changed = pcall(BarChanged)
     if ok and changed then
@@ -354,7 +368,17 @@ BAR_EVENTS = {
 }
 
 frame = CreateFrame("Frame")
-frame:SetScript("OnEvent", function(_, event)
+frame:SetScript("OnEvent", function(_, event, arg1)
+    if event == "CURSOR_CHANGED" then
+        if #buttons > 0 then StartWatch() end
+        return
+    end
+    -- (the game loads item data for anything any addon or tooltip asks about:
+    -- only an item in your bags, or one learning is waiting on, needs an update)
+    if event == "GET_ITEM_INFO_RECEIVED" and not report.learnWaiting
+            and not (report.have and arg1 and report.have[arg1]) then
+        return
+    end
     if event == "PLAYER_LOGIN" then
         local ok, err = pcall(Init)
         if not ok then Fail("startup", err) end
@@ -382,8 +406,7 @@ frame:SetScript("OnEvent", function(_, event)
             if not ok then Fail("options window", err) end
         end
     elseif BAR_EVENTS[event] then
-        ScheduleGlow()
-        BarSpellsCheck()
+        ScheduleGlow()   -- (BarSpellsCheck runs with it)
     else
         if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then FishWatch() end
         if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
@@ -408,7 +431,9 @@ frame:SetScript("OnEvent", function(_, event)
         Schedule()
     end
 end)
-frame:SetScript("OnUpdate", function(_, elapsed) WatchBars(elapsed) end)
+-- (runs from the start: finds the bar buttons, then stops if CURSOR_CHANGED works)
+frame:SetScript("OnUpdate", OnWatch)
+cursorEvent = pcall(frame.RegisterEvent, frame, "CURSOR_CHANGED")
 for _, event in ipairs({
     "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED",
     "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "PLAYER_LEVEL_UP",
