@@ -297,7 +297,7 @@ Every change is checked against these before it is handed over. Not published an
   12.6 ms update, from the slash command). **Released** 2026-12-07 as a **full release** v1.8.1
   (commit 833f1ca; notes: the full changelog), Latest on GitHub; CurseForge upload run
   47946897203, file id 10124302, type release. README changed (New features 1.8.1, /amac perf
-  row): Lewis to paste it into CurseForge.
+  row): Lewis pasted it into CurseForge (2026-12-07).
 
 ## 1.8.0 - Blessings button (2026-12-07)
 - Lewis: "Paladin blessings button, left click normal blessing, right click greater blessing on
