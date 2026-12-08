@@ -67,12 +67,12 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
   the GitHub CLI `C:\Program Files\GitHub CLI\gh.exe` (logged in as goldenpipes; set up as
   git's credential helper for github.com in the global gitconfig). When a version is
   committed: `git push origin master`; for a release, also build the zip and
-  `gh release create v<version> releases/AutoMacros-<version>.zip --title "AutoMacros <version>" --notes-file <that version's CHANGELOG section>`
-  `--prerelease`.
-- **Every release is `--prerelease` (beta on CurseForge) unless Lewis says otherwise for
-  that release** (Lewis, 2026-11-01: "always prerelease unless i specify otherwise"),
-  tested in game or not. Don't ask which type; just use pre-release. (v1.0.0 was a full
-  release because Lewis said so; that doesn't change the default for later ones.)
+  `gh release create v<version> releases/AutoMacros-<version>.zip --title "AutoMacros <version>" --notes-file <the full CHANGELOG minus its title line>`
+  (no `--prerelease`).
+- **Every release is a full release (type release on CurseForge) unless Lewis says
+  otherwise for that release** (Lewis, 2026-12-08: "i always want to push releases as a
+  full release unless specified going forward"; replaces the 2026-11-01 pre-release
+  default). Don't ask which type. Pre-release (`--prerelease`, beta) only when he asks.
 - Lewis edits the Lua himself. Before building a new version, diff against the last one you
   produced and **merge his edits** — never overwrite them.
 - **Every commit message ends with** a blank line and `Co-Authored-By: Claude
@@ -284,7 +284,7 @@ Every change is checked against these before it is handed over. Not published an
   restart on 1.9.0: "everything is workin"; not itemised). Released 2026-12-08 as a pre-release, then made a **full
   release** (Lewis: "full release that bitch"): Latest on GitHub; CurseForge re-upload run
   48166009671, type release (the beta from run 47988740155 is still there). README changed:
-  paste into CurseForge.
+  Lewis pasted it into CurseForge (2026-12-08).
 - 2026-12-07 21:50: the CurseForge app put released 1.8.1 back into `_forever_` over the
   1.9.0 test copy (Companion.lua gone, .toc 1.8.1). Synced 1.9.0 again. While testing an
   unreleased build, check the .toc version in the game folder first.
