@@ -62,7 +62,7 @@ end
 -- The icon a button shows now: its current item or spell, or its placeholder.
 function UI.CategoryIcon(e)
     local list = flyoutItems[e.name]
-    local first = list and list[1]
+    local first = buttonEntry[e.name] or (list and list[1])
     if first then
         if first.macroIcon then return first.macroIcon end
         if first.icon then return first.icon end
@@ -115,6 +115,8 @@ function UI.Available(e, have)
         parts.bags = #TrinketList(e.slot, have)
     elseif e.kind == "weapons" then
         parts.bags = SwapBody(have) and 1 or 0
+    elseif e.kind == "collection" then
+        parts.spells = math.max(0, #CollectionList(e) - 1)
     elseif e.kind == "spells" then   -- (Portals, Professions)
         parts.spells = #KnownSpells(e)
     elseif e.set then
@@ -363,7 +365,7 @@ UI.BUTTON_GROUPS = {
     { name = "Buffs and Debuffs", buffs = true, keys = { "agility", "intellect", "stamina", "strength", "spirit",
         "armor", "resistance", "haste", "spellpower", "otherbuff", "buffs", "flask", "weaponbuff", "enemydebuff" } },
     { name = "Utility", keys = { "travel", "questitem", "explosives", "professions", "tracking", "utility",
-        "openable", "fishing", "camping" } },
+        "openable", "fishing", "camping", "companion", "mount" } },
     { name = "Gear", keys = { "trinket1", "trinket2", "weaponswap" } },
     { name = "Class", keys = { "portals", "comprehend", "pets", "aspects", "blessings", "seals" } },
     { name = "Group", keys = { "marker" } },
@@ -861,25 +863,26 @@ function UI.DemoPopout()
     local e = UI.PopoutEntry()
     local list = e and flyoutItems[e.name]
     if e and type(list) == "table" and #list > 0 then
-        local _, chosenEntry = ChosenFor(e, list)
-        -- (Use only marks none, as the real popout)
-        local chosen = PopoutClick(e) ~= "use" and chosenEntry and (chosenEntry.pick or chosenEntry.id)
+        local own = buttonEntry[e.name]
         local shown, icon = {}, nil
+        if own then
+            icon = own.macroIcon or ((e.kind == "spells" or own.spell == true) and SpellIcon(own.id) or IconFor({ item = own.id }))
+        end
         for i = 1, math.min(#list, 10) do
             local it = list[i]
             local isSpell = e.kind == "spells" or it.spell == true
             local count = (not isSpell) and CountOf(it.id) or nil
             local s = { icon = it.macroIcon or (isSpell and SpellIcon(it.id) or IconFor({ item = it.id })),
                 count = (count and count > 1) and tostring(count) or "",
-                selected = chosen ~= nil and (it.pick or it.id) == chosen and e.kind ~= "icons" }
+                selected = false }
             shown[i] = s
-            if s.selected or not icon then icon = s.icon end
+            if not icon then icon = s.icon end
         end
         return shown, icon
     end
     local shown = {}
     for i, id in ipairs(UI.DEMO_ITEMS) do
-        shown[i] = { icon = IconFor({ item = id }), count = i == 1 and "5" or "", selected = i == 1 }
+        shown[i] = { icon = IconFor({ item = id }), count = i == 1 and "5" or "", selected = false }
     end
     return shown, shown[1].icon
 end

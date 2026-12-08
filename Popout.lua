@@ -266,9 +266,7 @@ function Entry(f, i)
         -- (Raid Marker: nothing is picked, the bar button stays the skull)
         if m.kind == "icons" then return end
         -- the best item is what "automatic" already uses, so picking it clears the choice
-        local p = fl.button and prepared[wrapped[fl.button] or 0]
-        local list = p and p.list or flyoutItems[m.name]
-        local automatic = list and list[1] and (list[1].pick or list[1].id) == self.pick
+        local automatic = bestPick[m.name] ~= nil and bestPick[m.name] == self.pick
         ChooseItem(m, (not automatic) and self.pick or nil)
         if pinned then
             -- kept open: redraw it, so the border moves to the new pick
@@ -571,7 +569,7 @@ function PrepareSecure()
             local m = enabled and ourButtons[b] or nil   -- (RefreshArrows just found them)
             local list = m and flyoutItems[m.name]
             local n = list and math.min(#list, #entries) or 0
-            if n >= 2 then
+            if n >= 1 then
                 local dir = POPOUT.Direction(b, m)
                 -- its own size and spacing: the items are scaled by k (Blizzard's
                 -- button) or sized bw (EllesmereUI's look) as it opens (OPEN_SNIPPET)
@@ -653,9 +651,7 @@ function OpenFlyout(button, redraw, f)
     f.macro, f.button, f.dir = p.m, button, p.dir
     if not redraw then PinChanged(f, false) end   -- (opened afresh by a hover: the hover timer is back on)
     local list, m = p.list, p.m
-    local _, chosenEntry = ChosenFor(m, list)
-    -- (Use only never changes the button's item: no item is marked as the one in use)
-    local chosen = PopoutClick(m) ~= "use" and chosenEntry and (chosenEntry.pick or chosenEntry.id)
+    local chosen = nil   -- (the one in use is on the button, not in the list)
     -- this button's own size and spacing while the items are dressed (StyleEntry
     -- sizes them out of combat only; the snippet already did, in combat too)
     BLIZZ_ART.scaleFor, BLIZZ_ART.gapFor = PopoutSize(m), PopoutGap(m)
@@ -1052,8 +1048,7 @@ function RefreshActiveOverlays()
         local show = false
         local m = ourButtons[b]
         if m and m.key == "aspects" and b:IsVisible() then
-            local list = flyoutItems[m.name]
-            local _, entry = ChosenFor(m, list or {})
+            local entry = buttonEntry[m.name]
             local own = entry and (entry.icon or SpellIcon(entry.id))
             local iconTex = ButtonIconTexture(b)
             local shown = iconTex and iconTex:GetTexture()
@@ -1169,8 +1164,10 @@ end
 -- The first of the Bandage button's spells (Cannibalize, Rapid Regeneration)
 -- that is cooling down: icon, time it is ready again, or nil.
 function BandageSpellCooling(m)
-    for _, e in ipairs(flyoutItems[m.name] or {}) do
-        if e.spell then
+    local own = buttonEntry[m.name]
+    for i = 0, #(flyoutItems[m.name] or {}) do
+        local e = (i == 0) and own or flyoutItems[m.name][i]
+        if e and e.spell then
             local left = SpellCooldownLeft(e.id)
             if left > 0 then return e.icon or SpellIcon(e.id), GetTime() + left end
         end
@@ -1469,9 +1466,10 @@ function SetEventsOn(f, on, events, unitEvents)
 end
 
 function SyncEventFrames()
-    local aspects, marks, health = false, false, false
+    local aspects, marks, health, collection = false, false, false, false
     for _, b in ipairs(ourButtons) do
         local key = ourButtons[b].key
+        if ourButtons[b].kind == "collection" then collection = true end
         if key == "aspects" then aspects = true end
         if MINI_BUTTONS[key] then marks = true end
         if key == "healthpot" then health = true end
@@ -1481,6 +1479,7 @@ function SyncEventFrames()
     SetEventsOn(ActiveIconFrame, aspects or marks, OVERLAY_EVENTS, { UNIT_AURA = "player" })
     SetEventsOn(CooldownFrame, marks or next(cooldownSpell) ~= nil, { "SPELL_UPDATE_COOLDOWN" })
     SetEventsOn(HealthstoneWatch, health, nil, { UNIT_SPELLCAST_SUCCEEDED = "player" })
+    SetEventsOn(CollectionFrame, collection, COLLECTION_EVENTS)
 end
 
 RefreshArrows = function()
@@ -1506,7 +1505,7 @@ RefreshArrows = function()
             end
         end
         local list = m and flyoutItems[m.name]
-        if list and #list >= 2 then
+        if list and #list >= 1 then
             local a = ArrowFor(b)
             if a then
                 a.macro = m
@@ -1532,7 +1531,7 @@ RefreshArrows = function()
         if f:IsShown() and f.button and not InCombatLockdown() then
             local list = f.macro and flyoutItems[f.macro.name]
             -- (a pinned one stays until it is unpinned)
-            if (not list or #list < 2 or not enabled) and not IsPinned(f) then f:Hide() end
+            if (not list or #list < 1 or not enabled) and not IsPinned(f) then f:Hide() end
         end
     end
     PerfStep("popout tabs")

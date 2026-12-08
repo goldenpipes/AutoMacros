@@ -350,6 +350,8 @@ function Init()
     pcall(RegisterDUI)   -- our section in DaylightUI's options window
     local okPanel, errPanel = pcall(UI.RegisterBlizzPanel)   -- Esc > Options > AddOns
     if not okPanel then Fail("options page", errPanel) end
+    local okPet, errPet = pcall(CompanionSync)   -- (keeps a companion out, if switched on)
+    if not okPet then Fail("companion", errPet) end
 end
 
 -- A second after your gear stops changing, the weapons you wear (unless a
@@ -750,6 +752,18 @@ SlashCmdList["AUTOMACROS"] = function(msg)
         local db = DB()
         db.stockTooltip = not db.stockTooltip
         Print("empty-button tooltip: " .. (db.stockTooltip and "stock (shows the macro text)" or "clean message"))
+    elseif msg:match("^%s*mount") then
+        RandomMount()
+        return
+    elseif msg:match("^%s*pet") then
+        if not CompanionsHere() then
+            Print("this client has no pet journal to call companions from")
+        else
+            SetCompanion("on", (not CompanionOn()) or nil)
+            Print("keep a companion out on this character: " .. (CompanionOn() and "on" or "off"))
+            UI.LayoutChanged()
+        end
+        return
     elseif msg:match("^%s*fallback") then
         local db = DB()
         db.noComboFallback = (not db.noComboFallback) or nil

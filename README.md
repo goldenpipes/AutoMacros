@@ -13,6 +13,14 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.9.0** (2026-12-07)
+- **Keep a companion out** (General > Companion, per character, off by default): calls out a
+  random favorite, any pet, or the last one you had, after loading screens, combat, flights and
+  dismounting. WoW Forever and other versions with a pet journal.
+- **Companion** and **Mount** buttons: a random favorite, or pick one of your favorites in the
+  popout.
+- Popouts no longer list the item the button already uses.
+
 **1.8.1** (2026-12-07)
 - No more short freezes when your buttons update (after looting, using an item, moving a button).
 - `/amac perf` shows how long each update takes.
@@ -87,6 +95,9 @@ you like: no extra bar to place, unlike AutoBar.
 - **Empty buttons stay useful:** when you run out, the button keeps a placeholder icon, gets a
   highlight (a solid border or a soft glow, in your color), and its tooltip says what's missing.
 - **Your own buttons:** drop any items or spells onto the + on the Buttons page.
+- **Keeps a companion out** if you switch it on: a random favorite, any pet, or the last one
+  you had. Never in combat, while mounted, stealthed or eating, and not in dungeons unless you
+  say so.
 - **Works with any action bar addon:** the buttons are ordinary macros, so they go on
   Blizzard's bars or any bar addon's (Bartender, Dominos, ElvUI, EllesmereUI, DaylightUI and others). The
   popout and highlight find the buttons wherever they are.
@@ -111,6 +122,7 @@ you like: no extra bar to place, unlike AutoBar.
 | | | | Openable Items (clams, crates, lockboxes) | | |  |
 | | | | Fishing (puts your pole on and your weapons back; lures in the popout) | | |  |
 | | | | Camping (WoW Forever: campfire kits, First Aid Kit, Lodestone, sleeping bags and other camp features) | | |  |
+| | | | Companion, Mount (a random favorite, or one picked from your favorites) | | |  |
 
 A button turns itself on the first time you carry (or know) something for it, and stays on
 after that. Switch buttons on or off on the Buttons page, or with `/amac add` / `/amac remove`.
@@ -169,6 +181,7 @@ Install it with the CurseForge app ([AutoMacros on CurseForge](https://www.curse
 | `/amac next` | Mages: switch to the next untranslated scroll |
 | `/amac popout` | Switch the hover popout on or off |
 | `/amac names` | Show or hide the macro names on buttons |
+| `/amac pet` | Keep a companion out on this character, on or off |
 | `/amac fallback` | Food / Water use Food & Drink items when you are out (on by default) |
 | `/amac glow` | Switch the empty-button highlight on or off |
 | `/amac tooltip` | Clean or stock tooltip on empty buttons |

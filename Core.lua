@@ -1,4 +1,4 @@
--- AutoMacros 1.8.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.9.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -782,6 +782,15 @@ CATALOG = {
     -- switched on.
     { key = "marker", name = "AM_Marker", title = "Raid Marker", empty = "Raid Marker", label = "markers",
       kind = "icons", icons = "marker", placeholder = { icon = 137008 } },
+    -- your companions and mounts: the popout picks one (or Random favorite, the
+    -- default); the bar button calls it out / rides it (a click while mounted
+    -- dismounts). Off until switched on.
+    { key = "companion", name = "AM_Companion", title = "Companion", empty = "Companion", label = "companions",
+      kind = "collection", collect = "pets", needs = function() return CompanionsHere() end,
+      placeholder = { icon = QUESTION_MARK } },
+    { key = "mount", name = "AM_Mount", title = "Mount", empty = "Mount", label = "mounts",
+      kind = "collection", collect = "mounts", needs = function() return MountsHere() end,
+      placeholder = { icon = QUESTION_MARK } },
     -- every profession window you know (each at its highest rank); clicking one
     -- in the popout opens it. On by itself once you know one (autoSpells).
     { key = "professions", name = "AM_Profession", title = "Professions", empty = "Professions",

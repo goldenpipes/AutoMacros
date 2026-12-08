@@ -309,7 +309,8 @@ end
 PAGES = {
     -- the first page is the one AutoMacros opens on (named AutoMacros in the
     -- options tree, the others under it)
-    { name = "General", sections = {
+    -- (stamp: built again when the companion setting is switched, see its items' when)
+    { name = "General", stamp = function() return tostring(CompanionOn()) end, sections = {
         { name = "Tooltips and labels", items = {
             { type = "toggle", label = "Clean \"No X in inventory\" tooltip",
                 get = function() return not DB().stockTooltip end, set = function(v) DB().stockTooltip = not v end },
@@ -339,6 +340,19 @@ PAGES = {
             { type = "choice", label = "Out of food or water", list = function() return UI.FALLBACK_CHOICES end,
                 get = function() return DB().noComboFallback and "empty" or "combo" end,
                 set = function(v) DB().noComboFallback = (v == "empty") or nil; Refresh() end },
+        } },
+        -- (only where there is a pet journal: Companion.lua)
+        { name = "Companion", when = CompanionsHere, items = {
+            { type = "toggle", label = "Keep a companion out (this character)",
+                get = function() return CompanionOn() end,
+                set = function(v) SetCompanion("on", v or nil); UI.LayoutChanged() end },
+            { type = "choice", label = "Which one", when = CompanionOn,
+                list = function() return COMPANION_MODES end,
+                get = function() return CompanionSettings().mode or "favorite" end,
+                set = function(v) SetCompanion("mode", v) end },
+            { type = "toggle", label = "Also in dungeons and raids", when = CompanionOn,
+                get = function() return CompanionSettings().instances == true end,
+                set = function(v) SetCompanion("instances", v or nil) end },
         } },
         { name = "Item learning", items = {
             { type = "learned" },
@@ -451,11 +465,6 @@ PAGES = {
             { type = "text", height = 34, when = function() return EUIButtonLook() == nil and DaylightLook() ~= nil end,
                 text = function() return "Items look like your DaylightUI action bars: border style, color, corners,"
                     .. " shadow, icon zoom, and the hover and pressed shades." end },
-            -- with Blizzard's look the selected item shows the button's checked
-            -- border (as the pet bar marks its active button), Default its own color
-            { type = "color", label = "Selected border", key = "selectedColor", alpha = true },
-            { type = "range", label = "Selected border size", key = "selectedSize", min = 1, max = 6, step = 1,
-                when = function() return ButtonLook() ~= nil end },
             -- 0..200 so 100 (your action bar buttons' size) sits in the middle, half
             -- size to the left, double to the right; it stops at 50 (floor)
             { type = "range", label = "Item size", key = "itemScale", min = 0, max = 200, step = 10, fmt = "%d%%",

@@ -4,6 +4,31 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.9.0 - 2026-12-07
+
+### Added
+- **Keep a companion out.** Switch it on under General > Companion (or with `/amac pet`), for
+  each character. Pick which one: a random favorite (any pet if you have no favorites), any pet
+  at random, or the last one you had out. It calls one out after a loading screen, combat, a
+  flight, dismounting, dying or leaving stealth, never while you're in combat, mounted,
+  stealthed, casting or eating and drinking, and not in dungeons and raids unless you tick "Also
+  in dungeons and raids". A pet you send away stays away until the next of those. Works where
+  the game has a pet journal (WoW Forever); off until you switch it on.
+- **Companion** and **Mount** buttons (Utility, off until you switch them on): click to call
+  out a companion or ride a mount (a click while mounted gets you off). Their popouts hold
+  "Random favorite" (the default) and your favorites (every one if you have none marked), A-Z.
+- **Look Here** ping on the Raid Marker button (the game's plain ping), with the other pings.
+
+### Fixed
+- Popouts no longer list the item or spell the button already uses (it showed twice: on the
+  button and in the popout). Every button.
+- Trinket 1 and Trinket 2 popouts no longer list the trinket worn in the other slot.
+
+### Removed
+- The Popout page's **Selected border** and **Selected border size** settings: the item in use
+  is no longer in the popout, so nothing is marked. (Weapon Swap still marks the weapons you
+  wear, and a pinned popout's pin turns gold, in the color you had set.)
+
 ## 1.8.1 - 2026-12-07
 
 ### Fixed

@@ -44,6 +44,8 @@ end
 lastScrolls = {}   -- untranslated scrolls from the last bag scan, in bag order
 lastLocs = {}      -- item ID -> { bag, slot } of its first stack in the last scan
 flyoutItems = {}  -- macro name -> usable items from the last scan, best first
+buttonEntry = {}  -- macro name -> the entry the button uses (left out of flyoutItems)
+bestPick = {}     -- macro name -> pick of the best entry ("automatic")
 
 function ScanBags()
     local have, scrolls, seen, locs = {}, {}, {}, {}
@@ -328,13 +330,15 @@ end
 -- The popout of Trinket 1 (slot 13) / Trinket 2 (14): the one worn there
 -- first (a click uses it), then every other trinket you carry or wear, those
 -- with a Use effect first (a click wears it in this slot; the game allows that
--- out of combat only). None is ever the button's own item (noPick): the
--- button always uses what is worn there.
+-- out of combat only), leaving out the one worn in the other slot (the other
+-- button's). None is ever the button's own item (noPick): the button always
+-- uses what is worn there.
 function TrinketList(slot, have)
     local worn = WornIn(slot)
+    local other = WornIn(slot == 13 and 14 or 13)
     local list = {}
     for id in pairs(have) do
-        if IsTrinket(id) then
+        if IsTrinket(id) and (id == worn or id ~= other) then
             local e = { id = id, noPick = true }
             if id == worn then
                 e.worn, e.score, e.macro, e.tip = true, 3e9, "/use " .. slot, "Click to use it"
@@ -799,7 +803,10 @@ WORLD_MARKER_ICON = { 6, 4, 3, 7, 1, 2, 5, 8 }
 -- raid icon standing in for it as the bar macro's icon. /ping matches the game's
 -- own (localized) PING_TYPE_* word: "onmyway" would send a plain ping (as
 -- AbiMark's notes found on Forever); the key is only the fallback.
+-- ("look": /ping with no type, the game's plain ping; its own picture: p[6])
 PING_TYPES = {
+    { "look", "Look Here", nil, nil, 2, "Interface\\Icons\\INV_Misc_Spyglass_02",
+      { "Ping_Marker_Icon_NonThreat", "Ping_Wheel_Icon_NonThreat" } },
     { "attack", "Attack", "PING_TYPE_ATTACK", "Attack", 8 },
     { "warning", "Warning", "PING_TYPE_WARNING", "Warning", 7 },
     { "assist", "Assist", "PING_TYPE_ASSIST", "Assist", 1 },
@@ -808,6 +815,7 @@ PING_TYPES = {
 
 -- the word a /ping command takes for ping p (a PING_TYPES entry)
 function PingToken(p)
+    if not p[3] then return "" end
     local word = _G[p[3]]
     if type(word) == "string" and word ~= "" then return word end
     return p[1]
@@ -816,12 +824,16 @@ end
 -- the ping wheel's own icon for ping p, if the game has it
 function PingAtlas(p)
     local kinds = Enum and Enum.PingSubjectType
-    local kind = kinds and kinds[p[4]]
-    if kind == nil or not (C_Ping and C_Ping.GetTextureKitForType) then return nil end
-    local ok, kit = pcall(C_Ping.GetTextureKitForType, kind)
-    if not ok or not kit then return nil end
-    local atlas = "Ping_Wheel_Icon_" .. kit
-    return AtlasExists(atlas) and atlas or nil
+    local kind = kinds and p[4] and kinds[p[4]]
+    if kind ~= nil and C_Ping and C_Ping.GetTextureKitForType then
+        local ok, kit = pcall(C_Ping.GetTextureKitForType, kind)
+        local atlas = ok and kit and ("Ping_Wheel_Icon_" .. kit)
+        if atlas and AtlasExists(atlas) then return atlas end
+    end
+    for _, atlas in ipairs(p[7] or {}) do
+        if AtlasExists(atlas) then return atlas end
+    end
+    return nil
 end
 CLEAR_TEXTURE = "Interface\\Buttons\\UI-GroupLoot-Pass-Up"
 
@@ -873,7 +885,8 @@ function IconList(m)
                 -- at the ground (PING_ARM: the next click on the ground pings there)
                 local word = PingToken(p)
                 list[#list + 1] = { id = 100 + k, pick = p[1], name = p[2], atlas = PingAtlas(p),
-                    texture = MarkerTexture(p[5]), macroIcon = MARKER_FILE + p[5],
+                    texture = p[6] or MarkerTexture(p[5]),
+                    macroIcon = p[6] and IconByPath(p[6], MARKER_FILE + p[5]) or (MARKER_FILE + p[5]),
                     macro = "/ping [nobtn:2,@target,exists] " .. word .. "; [nobtn:2] " .. word
                         .. "\n/click [btn:2] " .. PING_ARM .. k,
                     tip = "Left-click: ping your target. Right-click: then click the ground to ping it" }
@@ -970,6 +983,8 @@ function BodyMatches(m, body)
     if m.kind == "fishing" and body:find("/amac fish", 1, true) then return true end
     if m.kind == "icons" and (body:find("/tm ", 1, true) or body:find("/amac mark", 1, true) or body:find("/wm", 1, true)
         or body:find("/ping", 1, true)) then return true end
+    if m.kind == "collection" and (body:find("/amac mount", 1, true) or body:find("/cast [nomounted]", 1, true)
+        or body:find("pet", 1, true)) then return true end
     if m.kind == "trinket" and (body:find("/use " .. m.slot, 1, true) or body:find("/equipslot " .. m.slot, 1, true)) then
         return true
     end

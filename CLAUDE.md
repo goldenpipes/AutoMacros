@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.8.1.**
+- **Current version: 1.9.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -145,7 +145,7 @@ Every change is checked against these before it is handed over. Not published an
   (AutoEnable, UpdateCore, Update), Popout (the popout, indicators, labels), Widgets, Options
   (UI: Buttons page, availability, recipes, previews), OptionsPages (PAGES, BuildPage, the
   AddOns panel), Custom (your own buttons + their rows on the Buttons page; since 0.106.0),
-  Welcome (first-login window, since 0.113.0), EllesmereUI,
+  Welcome (first-login window, since 0.113.0), EllesmereUI, DaylightUI, Companion (since 1.9.0),
   Events (Schedule, bar watcher, migrations, Init, events, /amac).
 - When searching code, keep to the top-level `*.lua`: `previous/` holds every old build.
 - **Every file starts with** `local ADDON, ns = ...` / `setmetatable(ns, { __index = _G })` /
@@ -278,6 +278,64 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.9.0 - keep a companion out (2026-12-07)
+- Lewis: "is there an addon i have that will always bring out a companion" (EllesmereUI had
+  one). None of his does (DaylightEssentials' Halo can hold a pet to click; its "pet reminder"
+  is for combat pets). He chose to build it into AutoMacros.
+- New file **Companion.lua** (before Events in the .toc). Per character `db.companion[CharKey()]
+  = { on, mode, instances, last }`, off by default. API from Gethe forever branch
+  (PetJournalInfoDocumentation, Blizzard_PetCollection.lua): C_PetJournal.GetOwnedPetIDs,
+  PetIsSummonable, GetPetInfoTableByPetID (.isFavorite), GetSummonedPetGUID, SummonPetByGUID.
+  `CompanionsHere()` = those exist (hides the setting elsewhere). Modes COMPANION_MODES favorite
+  (random favorite, none -> any) / any / last (o.last = the GUID seen out at the last check).
+- Event-driven, no polling: CompanionFrame registers COMPANION_EVENTS (PEW, ZONE_CHANGED_NEW_AREA,
+  REGEN_ENABLED, PLAYER_MOUNT_DISPLAY_CHANGED, PLAYER_CONTROL_GAINED, UNGHOST, ALIVE,
+  UPDATE_STEALTH) only while on (`CompanionSync`, from Init, the setting, `/amac pet`); each burst
+  -> one `CompanionCheck` 2 s later (4 s after a loading screen). Not on COMPANION_UPDATE, so a pet
+  the player dismisses stays away until the next of those events. `CompanionBlocked`: combat,
+  dead, mounted, taxi, stealth, casting/channeling, an instance (unless `instances`), a seated
+  buff (SEATED_BUFFS Food / Drink / Refreshment, enUS names).
+- Settings: General > Companion (toggle, "Which one", "Also in dungeons and raids"); General page
+  stamp = CompanionOn() so the two extra rows appear when switched on. **Untested in game**,
+  incl. whether SummonPetByGUID works from addon code without a click on Forever (DaylightEssentials'
+  Halo calls it from plain code, so probably).
+- Lewis (screenshot, Seals / Blessings): the popout listed the spell the bar button already
+  uses; then "same should go for EVERY button" (a bug fix). `LeaveOutOwn(m, id, spellUsed)`
+  (Update.lua, end of each UpdateCore loop pass): the entry matching the button's id (spell
+  or item) leaves flyoutItems -> `buttonEntry[m.name]`; `bestPick[m.name]` = the full list's
+  first (PostClick's "automatic" test). Popouts open with >= 1 entry (was 2). No selected
+  border any more (the one in use isn't listed; `worn` still marks). buttonEntry used by
+  UI.CategoryIcon, the settings demo's button icon, the aspect overlay, BandageSpellCooling.
+  Untested in game.
+- Lewis: "make the companion have a button for those who may want one, same for mounts".
+  CATALOG `companion` (AM_Companion) / `mount` (AM_Mount), kind "collection", `collect` pets /
+  mounts, `needs` CompanionsHere / MountsHere (C_MountJournal is in Forever's API docs), Utility
+  group, off until switched on (Stocked 0). Companion.lua: `CollectionList(m)` = Random favorite
+  (pick "random", the default) + UsablePets / UsableMounts (favorites, else all; usable,
+  collected; A-Z; COLLECTION_MAX 13), entries are macros like Raid Marker's: pets "/summonpet
+  <GUID>" (Forever's SlashCommands.lua: /summonpet, /randompet, /randomfavoritepet exist; names
+  from SLASH_* globals), mounts "/dismount [mounted]" + "/cast [nomounted] <spell name>", random
+  mount "/amac mount" -> `RandomMount()` (C_MountJournal.SummonByID of a random UsableMounts one;
+  **unverified that SummonByID isn't protected on Forever**). Random icons via GetFileIDFromPath
+  (Ability_Mount_RidingHorse, INV_Box_PetCarrier_01; else "?"). CollectionFrame
+  (PET_JOURNAL_LIST_UPDATE, NEW_MOUNT_ADDED, MOUNT_JOURNAL_USABILITY_CHANGED -> Schedule 1 s
+  later) only while one is on a bar (SyncEventFrames). README: Buttons row + New features.
+  Untested in game.
+- Lewis: the "look here" ping was missing. PING_TYPES gets { "look", "Look Here", nil, nil, 2 }
+  first: PingToken = "" -> "/ping [..]" with no type, which Forever's /ping (Mainline
+  SlashCommandsOverrides.lua: type = pingNameToTypeTable[action] -> nil) sends as the
+  contextual ping. Icon: first showed as raid icon 2, the same circle as the marker (Lewis
+  couldn't find it). His screenshot of the placed ping: a blue diamond = `Ping_Marker_Icon_NonThreat`
+  (Blizzard_PingUI.lua: Ping_Marker_Icon_<kit>, kit NonThreat). p[7] tries that first, then
+  Ping_Wheel_Icon_NonThreat; else INV_Misc_Spyglass_02 (p[6]; also the bar macro's icon).
+  **Confirmed** (Lewis, 2026-12-07: "its workin").
+- Lewis: trinket popouts leave out the one worn in the other slot (TrinketList skips
+  WornIn(other slot) unless it is also worn in this one; a third copy of it in bags is
+  left out too). Untested.
+- Lewis: "the highlighted item thing is kinda pointless now": Popout page's Selected border /
+  Selected border size rows removed. selectedColor / selectedSize stay in STYLE_DEFAULTS and
+  still draw Weapon Swap's `worn` marks and the pinned pin's color (a saved custom one too).
 
 ## 1.8.1 - update hitches (2026-12-07)
 - Lewis: 90-100 FPS in the open world; C_AddOnProfiler showed AutoMacros with 44 frames over

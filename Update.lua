@@ -247,6 +247,14 @@ function UpdateCore()
             local isIcon = entry and type(entry.pick) == "number"
             rightCast[m.name] = (isIcon and WorldMarkers()) and "place it on the ground"
                 or ((not isIcon and entry) and "ping the ground") or nil
+        elseif m.kind == "collection" then
+            -- Companion, Mount: the picked one (Random favorite until you pick)
+            local list = CollectionList(m)
+            flyoutItems[m.name] = list
+            local entry
+            id, entry = Chosen(m, list)
+            body = entry and entry.macro
+            fixedIcon = entry and entry.macroIcon
         elseif m.kind == "trinket" then
             -- uses the trinket worn in its slot; the popout wears another there
             local list, worn = TrinketList(m.slot, have)
@@ -336,9 +344,10 @@ function UpdateCore()
                 body = UseBody(id)
             end
         end
+        LeaveOutOwn(m, id, spellUsed)
         -- spell and scroll buttons show the spell when there is nothing to use, so they are never "empty"
         -- (nor is one that makes a healthstone, mana gem or conjured water / food)
-        emptyState[m.name] = (id == nil) and not making and m.kind ~= "spells" and m.kind ~= "icons" and m.special ~= "scroll"
+        emptyState[m.name] = (id == nil) and not making and m.kind ~= "spells" and m.kind ~= "icons" and m.kind ~= "collection" and m.special ~= "scroll"
         if not inCombat then
             -- "?" and the real name while #showtooltip drives the icon; the
             -- placeholder icon and "No ..." name when it is not used.
@@ -360,6 +369,29 @@ function UpdateCore()
     end
     local ok, err = pcall(SetEmpty, emptyState)
     if not ok then Fail("highlight/popout", err) end
+end
+
+-- The popout lists only the others: the entry the button itself uses (id) goes
+-- into buttonEntry, and the list's best (the "automatic" pick) into bestPick.
+function LeaveOutOwn(m, id, spellUsed)
+    local full = flyoutItems[m.name]
+    buttonEntry[m.name] = nil
+    bestPick[m.name] = nil
+    if type(full) ~= "table" then return end
+    bestPick[m.name] = full[1] and (full[1].pick or full[1].id) or nil
+    if id == nil then return end
+    local wantSpell = spellUsed == true or m.kind == "spells"
+    for i, e in ipairs(full) do
+        if e.id == id and ((e.spell == true or m.kind == "spells") == wantSpell) then
+            local others = {}
+            for j, o in ipairs(full) do
+                if j ~= i then others[#others + 1] = o end
+            end
+            flyoutItems[m.name] = others
+            buttonEntry[m.name] = e
+            return
+        end
+    end
 end
 
 function Update()
