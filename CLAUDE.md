@@ -280,6 +280,12 @@ Every change is checked against these before it is handed over. Not published an
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
 
 ## 1.9.0 - keep a companion out (2026-12-07)
+- **Committed and pushed** 2026-12-07 (c62c64a). **Confirmed** (Lewis, 2026-12-07, after a full
+  restart on 1.9.0: "everything is workin"; not itemised). Released as a pre-release (the
+  default). README changed: paste into CurseForge.
+- 2026-12-07 21:50: the CurseForge app put released 1.8.1 back into `_forever_` over the
+  1.9.0 test copy (Companion.lua gone, .toc 1.8.1). Synced 1.9.0 again. While testing an
+  unreleased build, check the .toc version in the game folder first.
 - Lewis: "is there an addon i have that will always bring out a companion" (EllesmereUI had
   one). None of his does (DaylightEssentials' Halo can hold a pet to click; its "pet reminder"
   is for combat pets). He chose to build it into AutoMacros.
