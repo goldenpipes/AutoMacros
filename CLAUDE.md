@@ -281,6 +281,10 @@ Every change is checked against these before it is handed over. Not published an
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
 
 ## 1.10.0 - other client languages (2026-12-11)
+- **Released** 2026-12-11 as a **full release** v1.10.0 untested in game (Lewis: "i wont be able to
+  test this so push it"; commit 572c959), with a note asking for bug reports on GitHub Issues
+  (preferred) or CurseForge comments (CHANGELOG + README New features). CurseForge upload run
+  48907195948, type release. README changed: Lewis to paste it into CurseForge.
 - A Russian player (via Lewis): "mostly unusable on Ru client (probably any non-En)", no rage
   potions, scrolls or food. Cause: Classify matched English tooltip words. Lewis: do every major
   client language, not just Russian.
