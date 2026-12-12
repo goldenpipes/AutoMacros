@@ -21,6 +21,8 @@ COMPANION_EVENTS = {
 
 -- (buffs you sit down with: a pet summoned then would stand you up)
 SEATED_BUFFS = { Food = true, Drink = true, Refreshment = true, ["Food & Drink"] = true }
+-- (the same buffs in the client's language: the vanilla bread and water spells)
+SEATED_SPELLS = { 433, 430 }
 
 function CompanionsHere()
     return C_PetJournal and C_PetJournal.GetOwnedPetIDs and C_PetJournal.SummonPetByGUID and true or false
@@ -54,6 +56,14 @@ function CompanionOut()
 end
 
 function SeatedBuff()
+    if SEATED_SPELLS then
+        local all = true
+        for _, id in ipairs(SEATED_SPELLS) do
+            local name = SpellName(id)
+            if name then SEATED_BUFFS[name] = true else all = false end
+        end
+        if all then SEATED_SPELLS = nil end
+    end
     for i = 1, 40 do
         local name
         if C_UnitAuras and C_UnitAuras.GetBuffDataByIndex then

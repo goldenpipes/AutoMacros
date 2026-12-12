@@ -1,7 +1,7 @@
 ## Interface: 16001, 11509, 20506, 50504, 120105
 ## Title: AutoMacros
 ## Notes: Keeps draggable macros (Healthstone, potions, food, water) pointed at the best item in your bags. Type /automacros for status.
-## Version: 1.9.0
+## Version: 1.10.0
 ## IconTexture: Interface\AddOns\AutoMacros\Media\AutoMacros
 ## SavedVariables: AutoMacrosDB
 ## OptionalDeps: EllesmereUI, DaylightUI, DaylightUI_ActionBars, LibSharedMedia-3.0
@@ -12,6 +12,14 @@ Games\ClassicEra\Lists.lua
 Games\TBC\Lists.lua
 Games\Mists\Lists.lua
 Games\Mainline\Lists.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+Locales\koKR.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
 Core.lua
 Macros.lua
 Art.lua

@@ -13,6 +13,16 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.10.0** (2026-12-11)
+- **Works on every client language**: German, French, Spanish, Portuguese, Russian, Korean and
+  Chinese clients now sort items onto buttons (it only worked in English before). Settings and
+  messages are still in English.
+- **Not tested in game on these languages yet. Please report anything that lands on the wrong
+  button, or doesn't show up at all**: preferably on
+  [GitHub Issues](https://github.com/goldenpipes/AutoMacros/issues), or in the
+  [CurseForge comments](https://www.curseforge.com/wow/addons/automacros). Say your client
+  language and the item's name.
+
 **1.9.0** (2026-12-07)
 - **Keep a companion out** (General > Companion, per character, off by default): calls out a
   random favorite, any pet, or the last one you had, after loading screens, combat, flights and

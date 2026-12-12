@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.9.0.**
+- **Current version: 1.10.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -112,7 +112,8 @@ Every change is checked against these before it is handed over. Not published an
    checks. Prefer the `C_` API forms (C_Item, C_Spell, C_Container) with the old global as the
    fallback. Say which clients a change was tested on.
 - **Code style:** Lua 5.1 only (no goto / labels); **ASCII only** in code, comments and strings
-  (checked 2026-12-07: all files are); match the surrounding code and copy the nearest existing
+  (checked 2026-12-07: all files are; **except `Locales\*.lua`**, which hold the client languages'
+  words in UTF-8); match the surrounding code and copy the nearest existing
   example (settings items, widgets); reuse shared helpers instead of writing copies.
 - **Comments brief:** only what is needed to understand the code; no restating a line, **no
   change history or "(Lewis)" in new comments** (that goes here and in CHANGELOG.md). Older
@@ -278,6 +279,41 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.10.0 - other client languages (2026-12-11)
+- A Russian player (via Lewis): "mostly unusable on Ru client (probably any non-En)", no rage
+  potions, scrolls or food. Cause: Classify matched English tooltip words. Lewis: do every major
+  client language, not just Russian.
+- `Locales\<locale>.lua` (.toc, after Games\*): deDE, esES (also esMX), frFR, koKR, ptBR, ruRU,
+  zhCN, zhTW. Each returns unless GetLocale() is its own, then sets `WORDS` = { [English word the
+  rules use] = { that language's stems, lower case } }, plus "rage", "stat:<key>" (checks that
+  aren't plain word searches) and "clause" (zh / ko: separators; the "decreas" cut moves back to
+  the last one, as they name the lowered stat before the word). itIT has none (Wowhead's Italian
+  Forever text is English). **A language's list replaces the English word** in `HasWord` /
+  `WordAt` (Spanish "permanecer" holds "perman"); words with no entry still match in English.
+  `HasLocalWord(low, key)` = only WORDS. `LowerText` also lowers Cyrillic and accented Latin
+  capitals and turns ’ into ' (French mixes them); the stat check works on the lowered text only.
+  **New English words in Classify need their stems added to every Locales file.** Each file's
+  `-- sim NAME = "..."` lines are the game strings for the checker (USE, STARTS, OPEN, LOCKED).
+- Wowhead blocked this PC (403, CloudFront) after 4 requests at a time; one at a time with a
+  1.2 s pause worked for 2,234 requests (2026-12-11). Words built from Wowhead Forever's tooltips
+  (`/forever/<de|fr|es|pt|ru|ko|cn|tw>/item=<id>&xml`) for the 1791#1 test data's sorted items
+  plus camp items, lures, keys, clams, nets (306 items), checked with a Python copy of Classify
+  (scratchpad sim.py; not kept). Same buttons as English: de 300, fr 299, es 298, pt 297, ru
+  295, ko 288, zhCN 289, zhTW 289 of 306; the rest are gaps in Wowhead's translated text (no Use
+  line, English left in) or newer wording than the old English text. Known misses: Korean
+  Demonic Rune also on Restore Health (the life cost comes first in the sentence), Korean
+  Goblin Dynamite-style "hit chance increased" note puts one bomb on Other Buffs, bandages in
+  pt / ko / zh don't say "damage" (fine with Wowhead's 0.7 subclass, but Classic Era's client
+  reports 0.0). Camp items' text is cut off on Wowhead in every language: their camping words
+  come from the campfire / fish bowl lines only. Wowhead's text may differ a little from the
+  client's: a non-English `/amac test` run is the real check.
+- CLASSIFIER 31 (items saved as fitting nothing on 1.9.0 are read again). Also: SEATED_BUFFS
+  gets SpellName(433 Food / 430 Drink) in the client's language; BodyMatches for the Comprehend
+  Scroll macro also accepts SpellName(SCROLL_SPELL).
+- Still English only: settings / messages (not translated), untranslated scroll names
+  ("^Scroll: "), Lockpicking skill name (falls back to 5 x level), spellNames "Rapid
+  Regeneration". Untested in game.
 
 ## 1.9.0 - keep a companion out (2026-12-07)
 - **Committed and pushed** 2026-12-07 (c62c64a). **Confirmed** (Lewis, 2026-12-07, after a full

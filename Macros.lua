@@ -977,7 +977,10 @@ end
 -- this category's.
 function BodyMatches(m, body)
     if type(body) ~= "string" then return false end
-    if m.special == "scroll" then return body:find("Comprehend", 1, true) ~= nil end
+    if m.special == "scroll" then
+        local spell = SpellName(SCROLL_SPELL)
+        return body:find("Comprehend", 1, true) ~= nil or (spell ~= nil and body:find(spell, 1, true) ~= nil)
+    end
     if m.kind == "spells" then return body:find("/cast", 1, true) ~= nil end
     if m.kind == "travel" and body:find("/cast", 1, true) then return true end
     if m.kind == "fishing" and body:find("/amac fish", 1, true) then return true end

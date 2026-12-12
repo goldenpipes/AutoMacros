@@ -136,12 +136,67 @@ function BagTooltipLines(bag, slot)
     return ScanTipLines()
 end
 
+-- Lower case, also for Cyrillic and accented Latin capitals (string.lower only
+-- knows A-Z): UTF-8 bytes C3 80-9E (A grave .. THORN, not the times sign),
+-- D0 81 (IO), D0 90-AF (A .. YA).
+local function LowerByte2(c)
+    local b = c:byte()
+    if b == 129 then return "\209\145" end
+    if b < 160 then return "\208" .. string.char(b + 32) end
+    return "\209" .. string.char(b - 32)
+end
+function LowerText(s)
+    s = s:lower()
+    if s:find("[\195\208]") then
+        s = s:gsub("\195([\128-\150\152-\158])", function(c) return "\195" .. string.char(c:byte() + 32) end)
+        s = s:gsub("\208([\129\144-\175])", LowerByte2)
+    end
+    -- French text mixes ' and the typographic apostrophe
+    if s:find("\226\128\153", 1, true) then s = s:gsub("\226\128\153", "'") end
+    return s
+end
+
+-- WORDS (Locales\<locale>.lua, nil on English clients): for an English word the
+-- rules look for, the same meaning in the client's language.
 function HasWord(low, ...)
     for i = 1, select("#", ...) do
         local w = select(i, ...)
-        if type(w) == "string" and w ~= "" and low:find(w:lower(), 1, true) then return true end
+        if type(w) == "string" and w ~= "" then
+            -- A language's own list replaces the English word (Spanish "permanecer" holds "perman").
+            local more = WORDS and WORDS[w]
+            if more then
+                for _, x in ipairs(more) do
+                    if low:find(x, 1, true) then return true end
+                end
+            elseif low:find(LowerText(w), 1, true) then
+                return true
+            end
+        end
     end
     return false
+end
+
+-- Only the client language's words for `key` ("rage", "stat:strength"):
+-- for checks whose English form is not a plain word search.
+function HasLocalWord(low, key)
+    local more = WORDS and WORDS[key]
+    if more then
+        for _, x in ipairs(more) do
+            if low:find(x, 1, true) then return true end
+        end
+    end
+    return false
+end
+
+-- Where in `low` the word `w` (or the client language's form) first starts, or nil.
+function WordAt(low, w)
+    local more = WORDS and WORDS[w]
+    local best = not more and low:find(w, 1, true) or nil
+    for _, x in ipairs(more or {}) do
+        local at = low:find(x, 1, true)
+        if at and (not best or at < best) then best = at end
+    end
+    return best
 end
 
 -- Returns a list of set names (empty: belongs nowhere), or nil when the game has
@@ -200,16 +255,16 @@ function Classify(id)
     -- sleeping bag. Resting inside ... bonus to experience")
     local camping = false
     for _, text in ipairs(lines) do
-        local low = text:lower()
+        local low = LowerText(text)
         if HasWord(low, "camping feature", "camp feature") then camping = true end
         if text:find(ITEM_SPELL_TRIGGER_ONUSE or "Use:", 1, true) and HasWord(low, "sleeping bag") then camping = true end
         if text:find(use, 1, true) then hasUse = true end
         if text == (ITEM_BIND_QUEST or "Quest Item") or low == "quest item" then quest = true end
         -- (case and color codes left out: an exact match missed Forever's clams in 1.1.0)
         local plain = low:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        if plain == (ITEM_OPENABLE or "<Right Click to Open>"):lower() or plain:find("right click to open", 1, true)
-            or plain == (LOCKED or "Locked"):lower() then openable = true end
-        if plain == (ITEM_STARTS_QUEST or "This Item Begins a Quest"):lower() or plain:find("begins a quest", 1, true) then
+        if plain == LowerText(ITEM_OPENABLE or "<Right Click to Open>") or plain:find("right click to open", 1, true)
+            or plain == LowerText(LOCKED or "Locked") then openable = true end
+        if plain == LowerText(ITEM_STARTS_QUEST or "This Item Begins a Quest") or plain:find("begins a quest", 1, true) then
             startsQuest = true
         end
         if text:find(use, 1, true) and HasWord(low, "opening of") and HasWord(low, "locks") then lockKey = true end
@@ -223,13 +278,13 @@ function Classify(id)
             if HasWord(low, "fishing pole") then lure = true
             elseif HasWord(low, "increase") then fishBuff = true end
         end
-        if low:find("well fed", 1, true) or text:find(use, 1, true) then
+        if HasWord(low, "well fed") or text:find(use, 1, true) then
             for i = 1, #low do
                 local c = low:byte(i)
                 if c < 48 or c > 57 then sig = (sig * 31 + c) % 2147483629 end
             end
         end
-        if low:find("well fed", 1, true) then wellFed = true end
+        if HasWord(low, "well fed") then wellFed = true end
         if text:find(use, 1, true) then
             if HasWord(low, "teleport", "returns you to") then travel = true end
             -- ("Coats a sword or dagger with poison"; not a Steel Weapon Chain, which
@@ -254,9 +309,11 @@ function Classify(id)
             if HasWord(low, "one flask", "persists through death") then flask = true end
             if HasWord(low, "perman") then permanent = true end   -- (also a test item's "Permantly")
             if text:find("%d") then
-                if HasWord(low, "health", HEALTH) then health = true end
+                -- (not what it costs: "Restores 900 to 1500 mana at the cost of 600 to 1000 life")
+                local costAt = WordAt(low, "at the cost of")
+                if HasWord(costAt and low:sub(1, costAt - 1) or low, "health", HEALTH) then health = true end
                 if HasWord(low, "mana", MANA) then mana = true end
-                if low:find("%f[%a]rage%f[%A]") then rage = true end   -- the word, not "average"
+                if low:find("%f[%a]rage%f[%A]") or HasLocalWord(low, "rage") then rage = true end   -- the word, not "average"
                 if HasWord(low, "damage") then damage = true end
                 if damage and HasWord(low, "inflict", "does ", "causes", "burning", "deals") then hurts = true end
                 -- "Steals 75 to 125 life from target enemy." (Faintly Glowing Skull 4945)
@@ -304,15 +361,29 @@ function Classify(id)
                     and not hurts then enemy = true end
                 -- only the stats it raises: "increases your Strength by 1 and decreases
                 -- your Intellect by 1" (Stormstout) is a Strength buff, not Intellect
-                local raised = text
-                local cut = low:find("decreas", 1, true)
-                if cut then raised = text:sub(1, cut - 1) end
+                local raisedLow = low
+                local cut = WordAt(low, "decreas")
+                if cut then
+                    raisedLow = low:sub(1, cut - 1)
+                    -- Chinese / Korean name the lowered stat before the word: cut at that clause
+                    local clause = 0
+                    for _, x in ipairs(WORDS and WORDS["clause"] or {}) do
+                        local from = 1
+                        while true do
+                            local at = raisedLow:find(x, from, true)
+                            if not at then break end
+                            if at > clause then clause = at end
+                            from = at + 1
+                        end
+                    end
+                    if clause > 0 then raisedLow = raisedLow:sub(1, clause - 1) end
+                end
                 for i, key in ipairs(STAT_KEYS) do
                     local name = _G["SPELL_STAT" .. i .. "_NAME"] or (key:sub(1, 1):upper() .. key:sub(2))
-                    if raised:find(name, 1, true) then stats[key] = true end
+                    if raisedLow:find(LowerText(name), 1, true) or HasLocalWord(raisedLow, "stat:" .. key) then stats[key] = true end
                 end
                 -- Fortitude elixirs raise maximum health, not Stamina: the nearest button
-                if low:find("maximum health", 1, true) then stats.stamina = true end
+                if HasWord(low, "maximum health") then stats.stamina = true end
             end
         end
     end
@@ -553,7 +624,7 @@ function TestLine(id, sets)
     local parts = { #sets > 0 and table.concat(sets, "+") or "-", tostring(class) .. "." .. tostring(sub), lines[1] or "?" }
     local use = ITEM_SPELL_TRIGGER_ONUSE or "Use:"
     for _, text in ipairs(lines) do
-        if text:find(use, 1, true) or text:lower():find("well fed", 1, true) then parts[#parts + 1] = text end
+        if text:find(use, 1, true) or HasWord(LowerText(text), "well fed") then parts[#parts + 1] = text end
     end
     return table.concat(parts, " | ")
 end

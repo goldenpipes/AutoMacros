@@ -4,6 +4,26 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.10.0 - 2026-12-11
+
+### Added
+- **Works on every client language.** Items are sorted onto buttons by reading their tooltips,
+  which until now only worked in English: on other clients, potions, scrolls, food and the rest
+  never showed up. Now German, French, Spanish (Spain and Mexico), Portuguese (Brazil),
+  Russian, Korean and Chinese (Simplified and Traditional) clients sort items too. Items you
+  carry are sorted again once after updating. (The settings and messages are still in English.)
+- **Help wanted:** these languages have not been tested in game yet. If an item lands on the
+  wrong button or doesn't show up, please report it, preferably on GitHub
+  (https://github.com/goldenpipes/AutoMacros/issues), or in the CurseForge comments
+  (https://www.curseforge.com/wow/addons/automacros). Include your client language and the
+  item's name.
+
+### Fixed
+- The companion is no longer called out while you eat or drink on a non-English client.
+- A mana item that costs health (Demonic Rune) could be put on Restore Health on a non-English
+  client.
+- The mage's Comprehend Scroll button is recognised on a non-English client.
+
 ## 1.9.0 - 2026-12-07
 
 ### Added
