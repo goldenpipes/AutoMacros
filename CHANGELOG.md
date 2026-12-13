@@ -4,6 +4,21 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.11.0 - 2026-12-13
+
+### Added
+- **Off-hand items with a Use effect go on buttons**, the button their effect fits, like a
+  potion: Skull of Impending Doom (run speed) on Utility Buff next to Swiftness Potion, Ley Orb
+  (mana) on Restore Mana. Worn, a click uses it. Not worn, a click puts it on and the next click
+  uses it. With a two-hander in your hands, your one-hander goes on with it (the game won't put
+  an off hand on over a two-hander); with no one-hander in your bags it stays off the button
+  until you have one. Ones you're not wearing come after everything else on the button.
+
+### Fixed
+- A popout with only one item in it never opened: since 1.9.0 the item a button already uses
+  isn't listed, so for example the trinket buttons with one spare trinket in your bags never
+  popped out.
+
 ## 1.10.0 - 2026-12-11
 
 ### Added

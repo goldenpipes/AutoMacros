@@ -453,6 +453,43 @@ function WeaponList(have)
     return twos
 end
 
+-- ---- Held off hands with a Use effect (Skull of Impending Doom) ----
+-- The macro lines that put item id on in the off hand. With a two-hander worn
+-- your one-hander goes on first: the game won't put an off hand on over a
+-- two-hander, and trying locks the weapon until you log out. nil when it can't
+-- go on now (a two-hander worn and no one-hander carried).
+function OffHandLines(id, have)
+    local now = WornIn(16)
+    local lines = ""
+    if now and EquipSlotOf(now) == "INVTYPE_2HWEAPON" then   -- (a fishing pole too)
+        local _, one = SwapSets(have)
+        if not one then
+            for other in pairs(have) do
+                local slot = EquipSlotOf(other)
+                if (slot == "INVTYPE_WEAPON" or slot == "INVTYPE_WEAPONMAINHAND") and (not one or other > one) then
+                    one = other
+                end
+            end
+        end
+        if not one then return nil end
+        lines = "/equipslot 16 item:" .. one .. "\n"
+    end
+    return lines .. "/equipslot 17 item:" .. id
+end
+
+-- The button's macro for a held off hand: worn, it is used like a potion; not
+-- worn, a click puts it on and uses slot 17 (so a click in combat, where the
+-- macro can't be rewritten, uses it once it is on). Not /use 17 while another
+-- off hand with a Use effect is held there.
+function HeldBody(id, entry)
+    local body = "#showtooltip " .. ItemRef(id)
+    if not entry.wear then return UseBody(id) end
+    local other = WornIn(17)
+    body = body .. "\n" .. entry.wear
+    if not (other and other ~= id and HasUse(other)) then body = body .. "\n/use 17" end
+    return body
+end
+
 -- Every usable item of a category that is in your bags, best first.
 function Candidates(have, setName)
     if setName == "openable" then return OpenableList(have) end
@@ -464,7 +501,19 @@ function Candidates(have, setName)
             local _, minLevel = ItemInfo(id)
             minLevel = tonumber(minLevel) or 0
             if minLevel <= level then
-                list[#list + 1] = { id = id, score = minLevel * 10000000 + id }
+                local e = { id = id, score = minLevel * 10000000 + id }
+                if EquipSlotOf(id) == "INVTYPE_HOLDABLE" and setName ~= "travel" then
+                    -- a held off hand: worn, it counts like a potion; not worn it
+                    -- comes last, and a click puts it on (e.macro: the popout's secure click)
+                    e.held = true
+                    if not IsEquipped(id) then
+                        e.wear = OffHandLines(id, have)
+                        e.macro = e.wear
+                        e.score = e.score - 2e9
+                    end
+                    if e.wear == nil and not IsEquipped(id) then e = nil end
+                end
+                if e then list[#list + 1] = e end
             end
         end
     end
@@ -999,8 +1048,12 @@ function BodyMatches(m, body)
     if (MADE[m.set] or m.spells or m.spellNames) and body:find("/cast", 1, true) then return true end
     -- Openable Items on a locked box: Pick Lock or a key, then the box's bag slot
     if m.set == "openable" and body:find("/use %d+ %d+") then return true end
-    local id = tonumber(body:match("item:(%d+)"))
-    return m.set ~= nil and id ~= nil and InSet(m.set, id)
+    -- (any item named: a held off hand's macro may put your one-hander on first)
+    if m.set == nil then return false end
+    for id in body:gmatch("item:(%d+)") do
+        if InSet(m.set, tonumber(id)) then return true end
+    end
+    return false
 end
 
 -- The slot of m's macro, or nil. checked: a macro found by name must also look

@@ -338,6 +338,8 @@ function UpdateCore()
                 body = SpellBody(id)
             elseif entry and entry.unlock then
                 body = "#showtooltip " .. ItemRef(id) .. "\n" .. entry.unlock   -- a locked box (OpenableList)
+            elseif entry and entry.held then
+                body = HeldBody(id, entry)   -- a held off hand (Skull of Impending Doom)
             elseif m.weapon then
                 body = WeaponBody(id)
             else

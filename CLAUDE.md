@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.10.0.**
+- **Current version: 1.11.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -280,7 +280,28 @@ Every change is checked against these before it is handed over. Not published an
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
 
-## 1.10.0 - other client languages (2026-12-11)
+## 1.11.0 - held off hands with a Use effect (2026-12-13)
+- Lewis: Skull of Impending Doom **4984** (Wowhead Forever: 4.-5 Off-hand Frills, slot 23 Held
+  In Off-hand, "+7 Intellect", "Use: Increase your run speed by 60% for 10 sec, but deals 100 to
+  500 damage and drains 100 to 500 mana every 2 seconds", 5 min) should be used like a
+  Swiftness Potion. Reverses part of the 1.1.0 scrap, held items only, no AMDropSlot / timers.
+- `USE_GEAR_SLOTS` (Learning.lua) = INVTYPE_HOLDABLE: WorthALook looks at them; Classify gives
+  one with a Use line `held` -> sub = -1 (like quest / misc: restoring, buffs, utility).
+  CLASSIFIER 32.
+- Candidates (not travel): held items get `e.held`; not worn -> `e.wear` = `OffHandLines(id,
+  have)` = "/equipslot 17 item:X", preceded by "/equipslot 16 item:<one-hander>" when a
+  two-hander (INVTYPE_2HWEAPON, pole too) is worn (WeaponSets' main, else the highest-ID carried
+  INVTYPE_WEAPON / WEAPONMAINHAND); none -> left out. Unworn score - 2e9 (last); worn scored as
+  usual. `e.macro = e.wear`, so the popout's secure click equips (works in combat) and PostClick
+  picks it (its unequipped + macroText branch). UpdateCore: `HeldBody(id, entry)` = #showtooltip
+  + wear lines + "/use 17" (left out when another off hand with a Use effect is in 17); worn ->
+  UseBody. BodyMatches now accepts any `item:N` in the body that is in the set.
+- Untested in game (incl. /equipslot of a holdable in combat, the equip cooldown, /use 17 right
+  after /equipslot).
+- Lewis: trinket buttons didn't pop out (2 worn, 1 in bags). OPEN_SNIPPET (Popout.lua) still had
+  `if n < 2 then return end` from before 1.9.0's LeaveOutOwn, so every one-entry popout stayed
+  shut; now `n < 1`. **Confirmed** (Lewis, 2026-12-13: "its workin now").
+
 - **Released** 2026-12-11 as a **full release** v1.10.0 untested in game (Lewis: "i wont be able to
   test this so push it"; commit 572c959), with a note asking for bug reports on GitHub Issues
   (preferred) or CurseForge comments (CHANGELOG + README New features). CurseForge upload run

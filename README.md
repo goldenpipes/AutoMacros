@@ -13,6 +13,10 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.11.0** (2026-12-13)
+- **Off-hand items with a Use effect** (Skull of Impending Doom, Ley Orb) go on the button their
+  effect fits, like a potion. A click puts one on if you aren't holding it, the next uses it.
+
 **1.10.0** (2026-12-11)
 - **Works on every client language**: German, French, Spanish, Portuguese, Russian, Korean and
   Chinese clients now sort items onto buttons (it only worked in English before). Settings and

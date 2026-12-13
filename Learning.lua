@@ -49,7 +49,8 @@ setfenv(1, ns)
 --   a quest item ("Quest Item" or the quest class) with a "Use:" line and no
 --     button above                         -> quest item (before weapon buff
 --                                             and explosives)
--- Gear (rings, cloaks, trinkets) only counts for teleporting; other item
+-- Gear (rings, cloaks, trinkets) only counts for teleporting, held off hands
+-- for their Use effect; other item
 -- classes are skipped.
 -- ---------------------------------------------------------------------------
 -- item classes worth a look: consumable, armour, reagent (Classic Era files
@@ -58,6 +59,9 @@ LOOKED_AT = { [0] = true, [4] = true, [5] = true, [7] = true, [12] = true, [15] 
 -- gear only counts when it teleports you, and only these slots ever do
 TELEPORT_SLOTS = { INVTYPE_FINGER = true, INVTYPE_TRINKET = true, INVTYPE_CLOAK = true, INVTYPE_NECK = true,
     INVTYPE_TABARD = true }
+-- held off-hand items with a Use effect (Skull of Impending Doom) go on the
+-- button their effect fits, like a potion (OffHandLines puts them on)
+USE_GEAR_SLOTS = { INVTYPE_HOLDABLE = true }
 
 -- Armour that is not worn at all ("" / INVTYPE_NON_EQUIP / Classic Era's
 -- INVTYPE_NON_EQUIP_IGNORE): Classic files usable odds and ends there (Mana
@@ -73,7 +77,7 @@ function WorthALook(id)
     local class, _, _, _, _, slot = ItemInstant(id)
     if class == nil then return nil end
     if not LOOKED_AT[class] then return false end
-    if class == 4 and not (TELEPORT_SLOTS[slot] or NotWorn(slot)) then return false end
+    if class == 4 and not (TELEPORT_SLOTS[slot] or USE_GEAR_SLOTS[slot] or NotWorn(slot)) then return false end
     return true
 end
 STAT_KEYS = { "strength", "agility", "stamina", "intellect", "spirit" }   -- SPELL_STAT1..5_NAME
@@ -401,7 +405,10 @@ function Classify(id)
     -- Forever's camp features (First Aid Kit, Lodestone, Fish Bowl, the Campfire
     -- Kits, ...): their own button, not Other Buffs
     if camping then return { "camping" }, sig end
-    if class == 4 and not NotWorn(slot) then return {}, sig end   -- gear (rings, cloaks, trinkets): only teleports count
+    -- gear: rings, cloaks, trinkets only count for teleports; held off hands
+    -- with a Use effect count like a quest or misc item (restoring, buffs)
+    local held = class == 4 and USE_GEAR_SLOTS[slot] and hasUse
+    if class == 4 and not NotWorn(slot) and not held then return {}, sig end
     if permanent then return {}, sig end    -- enchants and kits put on gear
     if lockKey then return { "skeleton_key" }, sig end   -- (no button: OpenableList uses them)
     if lure then return { "lure" }, sig end   -- (the Fishing button's popout: FishingList)
@@ -436,7 +443,7 @@ function Classify(id)
     end
     -- quest and misc items (quest rewards are often one or the other) count
     -- for what helps you: restoring health or mana, and buffs; or as quest items
-    if class == 12 or class == 15 then sub = -1 end
+    if class == 12 or class == 15 or held then sub = -1 end
     local own = sub ~= -1   -- a consumable (not a quest or misc item)
     if not own and not (restoring or next(stats) or armor or resist or buff or utility or enemy or questUse) then
         -- a quest or misc item that does none of that

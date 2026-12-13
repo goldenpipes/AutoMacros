@@ -421,7 +421,7 @@ OPEN_SNIPPET = [[
     if (mod == "shift" and not IsShiftKeyDown()) or (mod == "control" and not IsControlKeyDown())
         or (mod == "alt" and not IsAltKeyDown()) then return end
     local n = owner:GetAttribute("n" .. id) or 0
-    if n < 2 then return end
+    if n < 1 then return end
     -- a pinned popout stays exactly as it is until its pin button unpins it: no
     -- hover moves or unpins it. This button's own is pinned open: nothing to do.
     -- Otherwise the first popout not pinned is this button's (none free: none opens).
