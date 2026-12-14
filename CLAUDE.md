@@ -301,6 +301,10 @@ Every change is checked against these before it is handed over. Not published an
 - Lewis: trinket buttons didn't pop out (2 worn, 1 in bags). OPEN_SNIPPET (Popout.lua) still had
   `if n < 2 then return end` from before 1.9.0's LeaveOutOwn, so every one-entry popout stayed
   shut; now `n < 1`. **Confirmed** (Lewis, 2026-12-13: "its workin now").
+- **Committed and pushed** 2026-12-13 (7901404). **Released** 2026-12-13 as a **full release** v1.11.0
+  (Lewis: "Release it"; notes: the full changelog), Latest on GitHub; CurseForge upload run
+  49190402730, file id 10292966, type release. README changed (New features 1.11.0): Lewis to
+  paste it into CurseForge. The Skull / held items are still untested in game.
 
 - **Released** 2026-12-11 as a **full release** v1.10.0 untested in game (Lewis: "i wont be able to
   test this so push it"; commit 572c959), with a note asking for bug reports on GitHub Issues
