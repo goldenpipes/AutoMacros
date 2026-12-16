@@ -288,7 +288,7 @@ Every change is checked against these before it is handed over. Not published an
 
 ## 1.12.1 - optimization pass (2026-12-15)
 - Lewis: "optimize the addon again with all the known tricks, and push it as a bugfix". No behavior
-  change intended. **Untested in game.**
+  change intended. **Confirmed** (Lewis, 2026-12-15: "everything seems to work"; not itemised).
 - **Bag changes:** `Schedule` sets `fullUpdate` for every reason but BAG_UPDATE_DELAYED;
   `ScheduledUpdate` (Update.lua) skips the update when only bags asked and `BagsUnchanged()`
   (Macros.lua): same item IDs, same first slots. Never skipped while learnWaiting, with openables in
@@ -308,6 +308,12 @@ Every change is checked against these before it is handed over. Not published an
   or an update (`healthstoneLook`). RefreshCountdowns keeps one timer (`countdownAt`).
 - QUEST_LOG_UPDATE compares (`QuestItemsChanged`, was a built string). Game.lua copies Lua's own
   functions into ns (no metatable detour to _G).
+- Lewis's /amac perf: 5.5-8.3 ms per popout pick / recipe window, no single slow step. The /amac
+  command's own update was 24.6 ms (popout look 19.2: all 84 popout items dressed again, likely
+  because SafeCollect rescans the buttons first); not seen in the other eight. Left as it is.
+- **Released** 2026-12-15 as a **full release** v1.12.1 (commit ad213d0; notes: the full changelog),
+  Latest on GitHub; CurseForge upload run 49717549579, file id 10348924, type release. README
+  changed (New features 1.12.1): to paste into CurseForge.
 
 ## 1.12.0 - Off-hand button; Weapon Swap without usable off hands (2026-12-15)
 - Lewis: usable off hands (Skull of Impending Doom) should not show on Weapon Swap; wants a
