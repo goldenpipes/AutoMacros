@@ -361,6 +361,9 @@ Every change is checked against these before it is handed over. Not published an
   untested in game. README changed: paste into CurseForge on release.
 - **Confirmed** (Lewis, 2026-12-15: "i tested everything"; not itemised), so the "untested" notes
   above are out of date.
+- **Committed, pushed (0eed9ba) and released** 2026-12-15 as a **full release** v1.12.0 (notes: the full
+  changelog), Latest on GitHub; CurseForge upload run 49713529832, file id 10348662, type release. README changed
+  (New features 1.12.0, Gear row): Lewis to paste it into CurseForge.
 
 ## 1.11.0 - held off hands with a Use effect (2026-12-13)
 - Lewis: Skull of Impending Doom **4984** (Wowhead Forever: 4.-5 Off-hand Frills, slot 23 Held
