@@ -1207,7 +1207,7 @@ function MiniCooldownsOn(m)
 end
 
 function RefreshBandageMarks()
-    local icon, expires = RecentlyBandaged()
+    local icon, expires, looked   -- (Recently Bandaged: only asked with a Bandage button on your bars)
     HideStale(bandageMarks)
     HideStale(spellCooldownMarks)
     HideStale(makeFlashes)
@@ -1215,6 +1215,10 @@ function RefreshBandageMarks()
         local m = ourButtons[b]
         local minis = m ~= nil and MiniCooldownsOn(m)
         local mine = minis and m.key == "bandage" and b:IsVisible()
+        if mine and not looked then
+            looked = true
+            icon, expires = RecentlyBandaged()
+        end
         -- top left: Recently Bandaged
         if mine and icon then
             BandageMark(bandageMarks, b, "TOPLEFT", icon, expires)
@@ -1258,12 +1262,17 @@ function HealthstoneCooling(m)
     if type(rank) ~= "table" then return nil end
     local r = report[m.name]
     if r and r.id and not r.spell and not r.making and rank[r.id] then return nil end
-    for id in pairs(rank) do
-        local left = ItemCooldownLeft(id)
-        if left > 0 then
-            healthstoneReady = GetTime() + left
-            healthstoneIcon = IconFor({ item = id })
-            return healthstoneIcon, healthstoneReady
+    -- (every rank is only asked about after an item cooldown changed, or an
+    -- update: this runs on every global cooldown)
+    if healthstoneLook then
+        healthstoneLook = false
+        for id in pairs(rank) do
+            local left = ItemCooldownLeft(id)
+            if left > 0 then
+                healthstoneReady = GetTime() + left
+                healthstoneIcon = IconFor({ item = id })
+                return healthstoneIcon, healthstoneReady
+            end
         end
     end
     -- the game may not answer for a healthstone you no longer carry (the last
@@ -1359,11 +1368,19 @@ COUNTDOWN_LONG = 600
 countdownOrig = {}   -- cooldown frame -> its own threshold before we changed it
 countdownWake = 0
 
+cooldownOf = {}   -- action button -> its cooldown frame, once found
 function ButtonCooldownFrame(b)
+    if cooldownOf[b] then return cooldownOf[b] end
     local cd = b.cooldown or b.Cooldown or (b.GetName and b:GetName() and _G[b:GetName() .. "Cooldown"])
-    if type(cd) == "table" and cd.SetCountdownAbbrevThreshold then return cd end
+    if type(cd) == "table" and cd.SetCountdownAbbrevThreshold then
+        cooldownOf[b] = cd
+        return cd
+    end
     for _, c in ipairs({ b:GetChildren() }) do
-        if c.GetObjectType and c:GetObjectType() == "Cooldown" and c.SetCountdownAbbrevThreshold then return c end
+        if c.GetObjectType and c:GetObjectType() == "Cooldown" and c.SetCountdownAbbrevThreshold then
+            cooldownOf[b] = c
+            return c
+        end
     end
     return nil
 end
@@ -1371,15 +1388,17 @@ end
 function RefreshCountdowns()
     local soonest
     -- (a button that no longer holds ours: its countdown as the game had it)
-    local mineCd = {}
-    for _, b in ipairs(ourButtons) do
-        local cd = ButtonCooldownFrame(b)
-        if cd then mineCd[cd] = true end
-    end
-    for cd, v in pairs(countdownOrig) do
-        if not mineCd[cd] then
-            pcall(cd.SetCountdownAbbrevThreshold, cd, v)
-            countdownOrig[cd] = nil
+    if next(countdownOrig) ~= nil then
+        local mineCd = {}
+        for _, b in ipairs(ourButtons) do
+            local cd = ButtonCooldownFrame(b)
+            if cd then mineCd[cd] = true end
+        end
+        for cd, v in pairs(countdownOrig) do
+            if not mineCd[cd] then
+                pcall(cd.SetCountdownAbbrevThreshold, cd, v)
+                countdownOrig[cd] = nil
+            end
         end
     end
     for _, b in ipairs(ourButtons) do
@@ -1417,12 +1436,18 @@ function RefreshCountdowns()
             countdownOrig[cd] = nil
         end
     end
-    -- a long cooldown reaching 99 s left: look again then
+    -- a long cooldown reaching 99 s left: look again then (one timer for it, not
+    -- a new one for every cooldown event until then)
     if soonest and C_Timer and C_Timer.After then
+        local at = GetTime() + soonest + 0.1
+        if countdownAt and math.abs(countdownAt - at) < 0.5 then return end
+        countdownAt = at
         countdownWake = countdownWake + 1
         local mine = countdownWake
         C_Timer.After(soonest + 0.1, function()
-            if mine == countdownWake then pcall(RefreshCountdowns) end
+            if mine ~= countdownWake then return end
+            countdownAt = nil
+            pcall(RefreshCountdowns)
         end)
     end
 end
@@ -1455,7 +1480,8 @@ function RunOverlays()
     overlayQueued = false
     pcall(RefreshActiveOverlays)
 end
-ActiveIconFrame:SetScript("OnEvent", function(_, ev, unit)
+AuraFrame = CreateFrame("Frame")         -- (the Bandage button without Aspects: your auras only)
+local function onOverlayEvent(_, ev, unit)
     if ev == "UNIT_AURA" and unit ~= "player" then return end
     if overlayQueued then return end
     -- (a frame later: the bar has redrawn its icon by then; one for many events)
@@ -1465,7 +1491,9 @@ ActiveIconFrame:SetScript("OnEvent", function(_, ev, unit)
     else
         RunOverlays()
     end
-end)
+end
+ActiveIconFrame:SetScript("OnEvent", onOverlayEvent)
+AuraFrame:SetScript("OnEvent", onOverlayEvent)
 
 -- Event frames listen only while a button on your bars needs them: nothing on
 -- your bars that uses them = no events at all. Unit events for "player" only
@@ -1487,18 +1515,20 @@ function SetEventsOn(f, on, events, unitEvents)
 end
 
 function SyncEventFrames()
-    local aspects, marks, health, collection = false, false, false, false
+    local aspects, marks, health, collection, bandage = false, false, false, false, false
     for _, b in ipairs(ourButtons) do
         local key = ourButtons[b].key
         if ourButtons[b].kind == "collection" then collection = true end
         if key == "aspects" then aspects = true end
         if MINI_BUTTONS[key] then marks = true end
         if key == "healthpot" then health = true end
+        if key == "bandage" then bandage = true end
     end
     SetEventsOn(CountdownFrame, #ourButtons > 0 or next(countdownOrig) ~= nil, COUNTDOWN_EVENTS)
-    -- (aspect overlays; Recently Bandaged and the healthstone flash come with UNIT_AURA too)
-    SetEventsOn(ActiveIconFrame, aspects or marks, OVERLAY_EVENTS, { UNIT_AURA = "player" })
-    SetEventsOn(CooldownFrame, marks or next(cooldownSpell) ~= nil, { "SPELL_UPDATE_COOLDOWN" })
+    -- (aspect overlays; Recently Bandaged only needs your auras)
+    SetEventsOn(ActiveIconFrame, aspects, OVERLAY_EVENTS, { UNIT_AURA = "player" })
+    SetEventsOn(AuraFrame, bandage and not aspects, nil, { UNIT_AURA = "player" })
+    SetEventsOn(CooldownFrame, marks or next(cooldownSpell) ~= nil, { "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN" })
     SetEventsOn(HealthstoneWatch, health, nil, { UNIT_SPELLCAST_SUCCEEDED = "player" })
     SetEventsOn(CollectionFrame, collection, COLLECTION_EVENTS)
 end
@@ -1512,7 +1542,7 @@ RefreshArrows = function()
     local ours = {}
     for _, b in ipairs(buttons) do
         HookButton(b)
-        local mine = MacroOnButton(b)
+        local mine = macroOn[b]   -- (RefreshGlow has just looked)
         if mine then ours[#ours + 1] = b; ours[b] = mine end
         ApplyLabel(b, mine)
         local m = enabled and mine or nil

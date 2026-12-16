@@ -13,6 +13,9 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.12.1** (2026-12-15)
+- Lighter while you play: far less work when you loot, in combat and with tooltips open.
+
 **1.12.0** (2026-12-15)
 - **Main Hand** button: swaps your main hand between two weapons, in combat too.
 - **Ranged Weapon** button: the same for wands, bows, guns, thrown weapons and relics. The popout shows each wand's

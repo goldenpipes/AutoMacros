@@ -334,15 +334,15 @@ function ShowGlow(button, on)
     end
 end
 
+macroOn = {}   -- action button -> our macro on it (RefreshArrows goes by it right after)
 function RefreshGlow()
     local enabled = DB().glow ~= false
     local count = 0
+    macroOn = {}
     for _, b in ipairs(buttons) do
-        local on = false
-        if enabled then
-            local m = MacroOnButton(b)
-            on = m ~= nil and emptyName[m.name] == true
-        end
+        local m = MacroOnButton(b)
+        macroOn[b] = m
+        local on = enabled and m ~= nil and emptyName[m.name] == true
         ShowGlow(b, on)
         if on then count = count + 1 end
     end
@@ -371,6 +371,21 @@ function SetEmpty(emptyState)
     RefreshGlow()
 end
 
+-- (GameTooltip's text lines, by number: the names are only put together once)
+tipLines = {}
+function TipLine(tip, i)
+    if tip ~= GameTooltip then
+        local name = tip.GetName and tip:GetName()
+        return name and _G[name .. "TextLeft" .. i]
+    end
+    local fs = tipLines[i]
+    if not fs then
+        fs = _G["GameTooltipTextLeft" .. i]
+        tipLines[i] = fs
+    end
+    return fs
+end
+
 -- Tooltip: a clean red message for an empty category. The empty macros have no
 -- text, so the tooltip is recognised by the macro's name ("No Water" and so on)
 -- and replaced.
@@ -392,7 +407,7 @@ function CleanTooltip(tip, filling)
     local message
     local lines = tip:NumLines()
     for i = 1, lines do
-        local fs = _G[name .. "TextLeft" .. i]
+        local fs = TipLine(tip, i)
         local text = fs and fs:GetText()
         -- (a secret line can't be looked up, and isn't one of ours anyway)
         if type(text) == "string" and Readable(text) and EMPTY_MESSAGE[text] then
@@ -411,7 +426,7 @@ function CleanTooltip(tip, filling)
         end
     end
     if not message then return end
-    local first = _G[name .. "TextLeft1"]
+    local first = TipLine(tip, 1)
     local firstText = first and first:GetText()
     -- (done already; lines below it are another addon's)
     if Readable(firstText) and firstText == message then return end
@@ -436,9 +451,8 @@ function RightClickHint(tip, filling)
     local spell = ok and m and rightCast[m.name]
     if not spell then return end
     local line = Loc("Right-click: ") .. spell
-    local name = tip:GetName()
     for i = 1, tip:NumLines() do
-        local fs = name and _G[name .. "TextLeft" .. i]
+        local fs = TipLine(tip, i)
         local text = fs and fs:GetText()
         if Readable(text) and text == line then return end
     end
@@ -450,7 +464,14 @@ if GameTooltip then
     -- every time the tooltip is (re)built from data
     -- (each call pcall'd: whatever the game puts in a tooltip, our tidy-up must
     -- never throw an error into the game's own tooltip code)
-    local function clean(tip) pcall(CleanTooltip, tip) end
+    -- (runs every frame any tooltip is up: one look at whose it is, and nothing
+    -- more unless that is an empty button of ours)
+    local function backstop(tip)
+        local owner = tip:GetOwner()
+        local m = owner and ourButtons[owner]
+        if m and emptyName[m.name] then CleanTooltip(tip) end
+    end
+    local function clean(tip) pcall(backstop, tip) end
     -- (a build: the tidy-up, then the right-click line; not on every frame)
     local function built(tip, filling)
         pcall(CleanTooltip, tip, filling)

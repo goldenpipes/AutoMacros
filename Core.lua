@@ -1,4 +1,4 @@
--- AutoMacros 1.12.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.12.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -84,8 +84,13 @@ function DB()
     return _G.AutoMacrosDB
 end
 
+-- (asked for many times an update: the text is only put together when the name changes)
 function CharKey()
-    return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+    local name, realm = UnitName("player") or "?", GetRealmName and GetRealmName() or "?"
+    if name ~= charName or realm ~= charRealm then
+        charName, charRealm, charKey = name, realm, name .. "-" .. realm
+    end
+    return charKey
 end
 
 -- What you picked in a flyout is remembered per character, since the shared
@@ -538,7 +543,7 @@ end
 
 -- The quest the item in a bag slot begins (nil: none, or the game can't say),
 -- and whether you have taken or done it already.
-starterQuests = {}   -- quest ID -> true, for QuestItemsStamp
+starterQuests = {}   -- quest ID -> true, for QuestItemsChanged
 function QuestFromSlot(loc)
     if not loc then return nil end
     local quest, active
@@ -559,14 +564,18 @@ end
 
 -- The state of those quests, and of the ones your items begin, so a quest log
 -- update only redoes the buttons when one of them was taken or finished.
-function QuestItemsStamp()
-    local parts = {}
-    for _, quest in pairs(QUEST_ITEMS or {}) do
-        if type(quest) == "number" then parts[#parts + 1] = quest .. "=" .. tostring(OnQuest(quest)) end
+questSeen = {}   -- quest ID -> whether it was in your log at the last look
+function QuestItemsChanged()
+    local changed = false
+    local function look(quest)
+        local on = tostring(OnQuest(quest))
+        if questSeen[quest] ~= on then questSeen[quest] = on; changed = true end
     end
-    for quest in pairs(starterQuests) do parts[#parts + 1] = quest .. "=" .. tostring(OnQuest(quest)) end
-    table.sort(parts)
-    return table.concat(parts, ",")
+    for _, quest in pairs(QUEST_ITEMS or {}) do
+        if type(quest) == "number" then look(quest) end
+    end
+    for quest in pairs(starterQuests) do look(quest) end
+    return changed
 end
 
 function InSet(setName, id)
@@ -602,7 +611,9 @@ function AssignItem(id, e)
     if Schedule then Schedule("item assigned") end   -- (the button picks it up)
 end
 
+learnedStale = true   -- the index no longer matches db.learned (UpdateCore rebuilds it then)
 function RebuildLearned()
+    learnedStale = false
     for k in pairs(learnedIdx) do learnedIdx[k] = nil end
     local learned = DB().learned
     if type(learned) ~= "table" then return end

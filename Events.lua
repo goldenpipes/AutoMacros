@@ -50,13 +50,14 @@ end
 
 -- why: what asked for it (/amac perf prints it)
 function Schedule(why)
+    if why ~= "BAG_UPDATE_DELAYED" then fullUpdate = true end   -- (ScheduledUpdate)
     if timerSet then return end
     timerSet = true
     if why then perfWhy = why end
     if C_Timer and C_Timer.After then
-        C_Timer.After(0.5, Update)
+        C_Timer.After(0.5, ScheduledUpdate)
     else
-        Update()
+        ScheduledUpdate()
     end
 end
 
@@ -353,6 +354,7 @@ function Init()
     pcall(RegisterDUI)   -- our section in DaylightUI's options window
     local okPanel, errPanel = pcall(UI.RegisterBlizzPanel)   -- Esc > Options > AddOns
     if not okPanel then Fail("options page", errPanel) end
+    learnedStale = true   -- (the saved items are here now, some changed above)
     local okPet, errPet = pcall(CompanionSync)   -- (keeps a companion out, if switched on)
     if not okPet then Fail("companion", errPet) end
 end
@@ -381,6 +383,9 @@ BAR_EVENTS = {
     UPDATE_BONUS_ACTIONBAR = true, UPDATE_SHAPESHIFT_FORM = true,
 }
 
+QUEST_EVENTS = { QUEST_ACCEPTED = true, QUEST_REMOVED = true, QUEST_TURNED_IN = true, QUEST_LOG_UPDATE = true }
+RECIPE_EVENTS = { TRADE_SKILL_SHOW = true, TRADE_SKILL_UPDATE = true, TRADE_SKILL_LIST_UPDATE = true }
+
 frame = CreateFrame("Frame")
 frame:SetScript("OnEvent", function(_, event, arg1)
     if event == "CURSOR_CHANGED" then
@@ -397,13 +402,9 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         local ok, err = pcall(Init)
         if not ok then Fail("startup", err) end
     end
-    if event:find("^QUEST_") then
-        -- (only a quest the built-in quest item list names matters: QuestItemOff)
-        local stamp = QuestItemsStamp()
-        if stamp == questStamp then return end
-        questStamp = stamp
-    end
-    if event:find("^TRADE_SKILL") then
+    -- (only a quest the built-in quest item list names, or one your items begin, matters)
+    if QUEST_EVENTS[event] and not QuestItemsChanged() then return end
+    if RECIPE_EVENTS[event] then
         UI.QueueScan()   -- your recipes, while a profession window is open
         return
     end
@@ -427,6 +428,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then FishWatch() end
         if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
             report.bagsReady = false   -- (PickNewStarter)
+            fullUntil = GetTime() + 30   -- (BagsUnchanged)
             -- bar addons build their buttons a moment after login
             C_Timer.After(3, function()
                 report.bagsReady = true

@@ -116,7 +116,8 @@ function RunCooldownWatch()
     if next(cooldownSpell) then pcall(CooldownWatch) end
     pcall(RefreshBandageMarks)   -- (the Bandage button's cooldown icon, Popout.lua)
 end
-CooldownFrame:SetScript("OnEvent", function()
+CooldownFrame:SetScript("OnEvent", function(_, event)
+    if event == "BAG_UPDATE_COOLDOWN" then healthstoneLook = true end   -- (HealthstoneCooling)
     if cooldownQueued then return end
     if C_Timer and C_Timer.After then
         cooldownQueued = true
@@ -128,6 +129,9 @@ end)
 
 function UpdateCore()
     timerSet = false
+    openablesSeen = false   -- (OpenableList says so again; BagsUnchanged)
+    healthstoneLook = true  -- (HealthstoneCooling)
+    ForgetSpells()
     pcall(RebuildMacros)
     PerfStep("button list")
     local have, scanned, scrolls, locs = ScanBags()
@@ -139,7 +143,7 @@ function UpdateCore()
     lastScrolls = scrolls
     lastLocs = locs or {}
     report.have = have   -- for the settings page (UI.CouldUse)
-    RebuildLearned()
+    if learnedStale then RebuildLearned() end
     PerfStep("learned index")
     -- what is in your bags, and quietly what your known recipes make (see UI.ScanRecipes)
     local look = have
@@ -150,7 +154,10 @@ function UpdateCore()
         for id in pairs(recipes) do look[id] = true end
     end
     local okLearn, errLearn = pcall(LearnNew, look, have)
-    if not okLearn then Fail("learning", errLearn) end
+    if not okLearn then
+        learnedStale = true
+        Fail("learning", errLearn)
+    end
     report.learnWaiting = okLearn and errLearn or nil
     local okStart, waitStart = pcall(PickNewStarter, have)
     if not okStart then Fail("quest item", waitStart)
@@ -410,6 +417,24 @@ function LeaveOutOwn(m, id, spellUsed)
             return
         end
     end
+end
+
+-- The update Schedule asked for. Only the bags' doing (fullUpdate unset) and the
+-- same items in them: nothing to do, except a settings page that is open.
+fullUpdate = false
+function ScheduledUpdate()
+    local full = fullUpdate
+    fullUpdate = false
+    if not full then
+        local ok, same = pcall(BagsUnchanged)
+        if ok and same then
+            timerSet = false
+            perfWhy = nil
+            if report.afterUpdate then pcall(report.afterUpdate) end
+            return
+        end
+    end
+    Update()
 end
 
 function Update()

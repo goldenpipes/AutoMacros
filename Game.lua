@@ -9,6 +9,13 @@ local ADDON, ns = ...
 if not getmetatable(ns) then setmetatable(ns, { __index = _G }) end
 setfenv(1, ns)
 
+-- Lua's own functions, and two of the game's used everywhere, copied in: every
+-- name not found in ns takes a detour through its metatable to _G.
+for _, name in ipairs({ "ipairs", "pairs", "next", "type", "tostring", "tonumber", "select", "pcall", "unpack",
+    "string", "table", "math", "GetTime", "InCombatLockdown" }) do
+    if _G[name] ~= nil then rawset(ns, name, _G[name]) end
+end
+
 -- GAME: "forever", "classicera", "tbc", "mists" or "mainline" (retail), from
 -- the client's interface number (the .toc's Interface line): Forever 16001,
 -- Classic Era (also Hardcore and Season of Discovery) 11509, TBC Anniversary

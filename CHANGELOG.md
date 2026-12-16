@@ -4,6 +4,20 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.12.1 - 2026-12-15
+
+### Fixed
+- **Lighter while you play.** Nothing looks or works differently; the addon just does less:
+  - A stack getting bigger or smaller (looting, eating, drinking) no longer goes through all your
+    buttons, only a new, moved or used up item does.
+  - With any tooltip open, the addon read its text on every frame. Now it only does on one of your
+    own empty buttons.
+  - In combat, the small cooldown icons and countdowns ask the game far fewer questions on every
+    global cooldown, and no longer listen to your buffs unless a Bandage or Aspects button is on
+    your bars.
+  - Each update asks about your spells, and goes through your action bars, once instead of several
+    times.
+
 ## 1.12.0 - 2026-12-15
 
 ### Added

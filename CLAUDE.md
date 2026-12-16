@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.12.0.**
+- **Current version: 1.12.1.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -198,6 +198,12 @@ Every change is checked against these before it is handed over. Not published an
   `https://raw.githubusercontent.com/goldenpipes/AutoMacros/master/docs/...`; no relative
   paths like `../../releases` or `CHANGELOG.md`). Whenever a version changes the README,
   tell Lewis to paste it into CurseForge again. Lewis pasted it in on 2026-10-28.
+- **README paste through the browser pane** (Lewis, 2026-12-15): Lewis is signed in to CurseForge there
+  (Log in with Google; the Twitch login is another account). On a release that changes the README,
+  offer to paste it: authors.curseforge.com/#/projects/1769719/description, check the profile says
+  SchwansCS, mode dropdown WYSIWYG -> Markdown, replace all the text (a tiptap editor), Save, then
+  check the public page. Not tried yet: 1.12.0 was already pasted by hand. Signed out: the sign-in is
+  Lewis's. Backup: a short description that rarely changes, `releases\curseforge-description.md`.
 - The CurseForge project **is approved and public** (checked 2026-11-01 in the browser
   pane: https://www.curseforge.com/wow/addons/automacros, by SchwansCS, 27 downloads).
   Scripts get 403 from curseforge.com (bot check); use the browser pane to look. The
@@ -279,6 +285,29 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.12.1 - optimization pass (2026-12-15)
+- Lewis: "optimize the addon again with all the known tricks, and push it as a bugfix". No behavior
+  change intended. **Untested in game.**
+- **Bag changes:** `Schedule` sets `fullUpdate` for every reason but BAG_UPDATE_DELAYED;
+  `ScheduledUpdate` (Update.lua) skips the update when only bags asked and `BagsUnchanged()`
+  (Macros.lua): same item IDs, same first slots. Never skipped while learnWaiting, with openables in
+  the bags (`openablesSeen`: a picked lockbox keeps its ID) or within 30 s of a loading screen
+  (`fullUntil`). **A button that comes to depend on stack counts must ask for a full update.**
+  `Update()` itself is always full.
+- **Tooltip:** the GameTooltip OnUpdate backstop goes by the owner (ourButtons + emptyName) instead of
+  reading every line; `TipLine` caches the line names.
+- **Caches:** `ItemInstant` per item for the session (not during /amac test); `SpellName` per ID;
+  `KnowsSpell` / `KnowsSpellName` per update (`ForgetSpells` in UpdateCore); `CharKey` by name + realm;
+  untranslated scroll names; `ButtonCooldownFrame` per button. learnedIdx is only rebuilt when
+  `learnedStale`: **code that changes db.learned calls RebuildLearned or sets it.**
+- `Candidates` looks in the set's tables directly (found once), and stops at once for an empty set.
+- `RefreshGlow` keeps `macroOn[b]` for RefreshArrows (the bars were read twice).
+- **Combat:** AuraFrame = UNIT_AURA for the Bandage button alone; Restore Health alone no longer listens
+  to auras / ACTIONBAR_UPDATE_STATE. HealthstoneCooling asks every rank only after BAG_UPDATE_COOLDOWN
+  or an update (`healthstoneLook`). RefreshCountdowns keeps one timer (`countdownAt`).
+- QUEST_LOG_UPDATE compares (`QuestItemsChanged`, was a built string). Game.lua copies Lua's own
+  functions into ns (no metatable detour to _G).
 
 ## 1.12.0 - Off-hand button; Weapon Swap without usable off hands (2026-12-15)
 - Lewis: usable off hands (Skull of Impending Doom) should not show on Weapon Swap; wants a
@@ -363,7 +392,7 @@ Every change is checked against these before it is handed over. Not published an
   above are out of date.
 - **Committed, pushed (0eed9ba) and released** 2026-12-15 as a **full release** v1.12.0 (notes: the full
   changelog), Latest on GitHub; CurseForge upload run 49713529832, file id 10348662, type release. README changed
-  (New features 1.12.0, Gear row): Lewis to paste it into CurseForge.
+  (New features 1.12.0, Gear row): live on CurseForge (checked 2026-12-15).
 
 ## 1.11.0 - held off hands with a Use effect (2026-12-13)
 - Lewis: Skull of Impending Doom **4984** (Wowhead Forever: 4.-5 Off-hand Frills, slot 23 Held

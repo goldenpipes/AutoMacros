@@ -23,16 +23,23 @@ end
 -- What the game knows about an item without loading it: class, subclass,
 -- icon, the class and subclass names, and where it is worn ("INVTYPE_FINGER",
 -- "" for things not worn). nil when there is no data.
+-- It never changes while you play, so each item is asked about once (not kept
+-- during /amac test, which goes through every item there is).
+itemInstant = {}
 function ItemInstant(id)
+    local seen = id ~= nil and itemInstant[id]
+    if seen then return seen[1], seen[2], seen[3], seen[4], seen[5], seen[6] end
     local fn = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     if not fn then return nil end
     local ok, a, b, c, d, e, f, g = pcall(fn, id)
     if not ok or a == nil then return nil end
+    local class, sub, icon, kind, subKind, slot = f, g, e, b, c, d
     if type(a) == "table" then
-        return a.classID, a.subclassID or a.subClassID, a.iconFileID or a.icon, a.itemType, a.itemSubType,
-            a.itemEquipLoc or a.equipLoc
+        class, sub, icon = a.classID, a.subclassID or a.subClassID, a.iconFileID or a.icon
+        kind, subKind, slot = a.itemType, a.itemSubType, a.itemEquipLoc or a.equipLoc
     end
-    return f, g, e, b, c, d
+    if class ~= nil and not testRun then itemInstant[id] = { class, sub, icon, kind, subKind, slot } end
+    return class, sub, icon, kind, subKind, slot
 end
 
 function ItemRef(id)
@@ -47,6 +54,7 @@ flyoutItems = {}  -- macro name -> usable items from the last scan, best first
 buttonEntry = {}  -- macro name -> the entry the button uses (left out of flyoutItems)
 bestPick = {}     -- macro name -> pick of the best entry ("automatic")
 
+scrollNames = {}   -- item ID -> its name if it is an untranslated scroll, else false
 function ScanBags()
     local have, scrolls, seen, locs = {}, {}, {}, {}
     local C = C_Container
@@ -64,10 +72,17 @@ function ScanBags()
                 have[id] = true
                 if not locs[id] then locs[id] = { bag, slot } end
                 -- untranslated scrolls are named in capitals: "Scroll: KWYJIBO"
-                if getLink and not seen[id] then
-                    local link = getLink(bag, slot)
-                    local name = type(link) == "string" and link:match("%[(.-)%]")
-                    if name and name:match("^Scroll: [%u%s'%-]+$") then
+                if getLink and not seen[id] and scrollNames[id] ~= false then
+                    local name = scrollNames[id]
+                    if not name then
+                        local link = getLink(bag, slot)
+                        name = type(link) == "string" and link:match("%[(.-)%]")
+                        if name and name ~= "" then   -- (no name yet: asked again next time)
+                            name = name:match("^Scroll: [%u%s'%-]+$") or false
+                            scrollNames[id] = name
+                        end
+                    end
+                    if name and name ~= "" then
                         seen[id] = true
                         scrolls[#scrolls + 1] = { id = id, name = name }
                     end
@@ -83,6 +98,27 @@ function ScanBags()
         end
     end
     return have, true, scrolls, locs
+end
+
+-- true when your bags and gear hold the same items in the same places as at the
+-- last update: only a stack size changed, which no button depends on (the
+-- popouts count when they open). Not while an item waits for its data, with
+-- something to open in your bags (a lockbox just picked is still the same item),
+-- or in the first seconds after a loading screen, when the game is still loading.
+function BagsUnchanged()
+    local before = report.have
+    if not before or report.learnWaiting or openablesSeen or GetTime() < (fullUntil or math.huge) then return false end
+    local have, scanned, _, locs = ScanBags()
+    if not scanned then return false end
+    for id in pairs(have) do
+        if not before[id] then return false end
+        local a, b = locs[id], lastLocs[id]
+        if (a == nil) ~= (b == nil) or (a and (a[1] ~= b[1] or a[2] ~= b[2])) then return false end
+    end
+    for id in pairs(before) do
+        if not have[id] then return false end
+    end
+    return true
 end
 
 -- Cooking's name in this client's language (spell 2550, Cooking on every client)
@@ -208,6 +244,7 @@ function OpenableList(have)
     local keys = Candidates(have, "skeleton_key")
     local list = {}
     for id, s in pairs(OpenableSlots()) do
+        openablesSeen = true   -- (BagsUnchanged)
         local unlock
         if s.locked then
             local need = LOCK_SKILL[id]
@@ -684,8 +721,28 @@ function Candidates(have, setName)
     local level = UnitLevel("player") or 1
     local list = {}
     local cook = COOK_SETS[setName]
+    -- the tables InSet looks in, found once instead of per item
+    local tables = {}
+    local function from(set)
+        local made = MADE[set]
+        for _, t in pairs({ DATA[set] or false, made and made.rank or false, learnedIdx[set] or false }) do
+            if t and next(t) ~= nil then tables[#tables + 1] = t end
+        end
+    end
+    if setName == "buff_class" then
+        for part in pairs(BuffParts()) do from("buff_" .. part) end
+    else
+        from(setName)
+    end
+    if #tables == 0 then return list end
+    local function inSet(id)
+        for i = 1, #tables do
+            if tables[i][id] then return not (setName == "quest" and QuestItemOff(id)) end
+        end
+        return false
+    end
     for id in pairs(have) do
-        if InSet(setName, id) and not (cook and CookingReagent(id)) then
+        if inSet(id) and not (cook and CookingReagent(id)) then
             local _, minLevel = ItemInfo(id)
             minLevel = tonumber(minLevel) or 0
             if minLevel <= level then
@@ -781,8 +838,11 @@ function ChosenFor(m, list)
 end
 
 -- a spell's name (or nil), on clients with either spell API
+spellNameOf = {}   -- spell ID -> name, once the game gave it
 function SpellName(id)
-    local name
+    local name = id ~= nil and spellNameOf[id]
+    if name then return name end
+    name = nil
     if C_Spell and C_Spell.GetSpellInfo then
         local ok, info = pcall(C_Spell.GetSpellInfo, id)
         if ok then name = type(info) == "table" and info.name or info end
@@ -791,14 +851,27 @@ function SpellName(id)
         local ok, n = pcall(GetSpellInfo, id)
         if ok then name = n end
     end
-    return type(name) == "string" and name or nil
+    if type(name) ~= "string" then return nil end
+    if id ~= nil and Readable(name) and name ~= "" then spellNameOf[id] = name end
+    return name
+end
+
+-- Which spells you know, asked once per update (ForgetSpells, UpdateCore):
+-- several buttons ask about the same ones.
+knownSpell, knownName = {}, {}
+function ForgetSpells()
+    knownSpell, knownName = {}, {}
 end
 
 function KnowsSpell(id)
+    if id == nil then return false end
+    if knownSpell[id] ~= nil then return knownSpell[id] end
     local known = IsPlayerSpell or IsSpellKnown
     if not known then return false end
     local ok, k = pcall(known, id)
-    return ok and k and true or false
+    k = ok and k and true or false
+    knownSpell[id] = k
+    return k
 end
 
 -- For a button that can make its items (see MADE: Restore Health / Mana, Water,
@@ -831,11 +904,14 @@ end
 -- a name for spells you know), and the ID it answers with (your best rank)
 function KnowsSpellName(name)
     local get = (C_Spell and C_Spell.GetSpellInfo) or GetSpellInfo
-    if not get then return false end
+    if not get or name == nil then return false end
+    local seen = knownName[name]
+    if seen then return seen[1], seen[2] end
     local ok, a, _, _, _, _, _, b = pcall(get, name)
-    if not ok or a == nil then return false end
-    local id = type(a) == "table" and a.spellID or b
-    return true, tonumber(id)
+    local known, id = ok and a ~= nil, nil
+    if known then id = tonumber(type(a) == "table" and a.spellID or b) end
+    knownName[name] = { known, id }
+    return known, id
 end
 
 function UseBody(id)
