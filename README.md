@@ -13,6 +13,16 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.12.0** (2026-12-15)
+- **Main Hand** button: swaps your main hand between two weapons, in combat too.
+- **Ranged Weapon** button: the same for wands, bows, guns, thrown weapons and relics. The popout shows each wand's
+  type of damage.
+- **Gear with a Use effect** (helmets, boots, rings, weapons) goes on the button its effect fits.
+- **Off-hand** button: every off-hand item you carry that has a Use effect, in one place.
+  They are also still on the button their effect fits (Ley Orb on Restore Mana).
+- **Quest Item** has every quest item you can use, and picks up an item that begins a quest by itself.
+- **Weapon Swap** leaves those items alone, and its popout lists a dual wielder's second weapon.
+
 **1.11.0** (2026-12-13)
 - **Off-hand items with a Use effect** (Skull of Impending Doom, Ley Orb) go on the button their
   effect fits, like a potion. A click puts one on if you aren't holding it, the next uses it.
@@ -128,14 +138,15 @@ you like: no extra bar to place, unlike AutoBar.
 | Recovery | Food & drink | Buffs and debuffs | Utility | Gear | Class | Group |
 |---|---|---|---|---|---|---|
 | Restore Health | Food | Agility, Intellect, Stamina, Strength, Spirit | Hearth/Teleport | Trinket 1, Trinket 2 (use it; swap trinkets in the popout) | Mage portals | Raid Marker (left-click marks your target, right-click places it on the ground; pings too) |
-| Restore Mana | Water | Armor, Resistance, Haste, Spell Power | Quest Item | Weapon Swap (two-hander or one-hander and shield) | Mage Comprehend scrolls |  |
-| Rage Potion | Food & Drink | Other Buffs | Explosives | | Warlock Summon Demon |  |
-| Bandage | Buff Food | Flask | Professions | | Hunter Aspects |  |
+| Restore Mana | Water | Armor, Resistance, Haste, Spell Power | Quest Item | Weapon Swap (two-hander, or one-hander and shield / second weapon) | Mage Comprehend scrolls |  |
+| Rage Potion | Food & Drink | Other Buffs | Explosives | Main Hand (swaps between your last two main-hand weapons) | Warlock Summon Demon |  |
+| Bandage | Buff Food | Flask | Professions | Ranged Weapon (swaps between two wands, bows, guns or relics) | Hunter Aspects |  |
 | Debuff Cure | | Weapon Buff | Tracking | | Paladin Blessings (right-click: Greater Blessing), Paladin Seals (right-click: Judgement) |  |
 | | | Enemy Debuff (nets, glue, Bag of Marbles) | Utility Buff (speed, immunity, escapes) | | |  |
 | | | | Openable Items (clams, crates, lockboxes) | | |  |
 | | | | Fishing (puts your pole on and your weapons back; lures in the popout) | | |  |
 | | | | Camping (WoW Forever: campfire kits, First Aid Kit, Lodestone, sleeping bags and other camp features) | | |  |
+| | | | Off-hand (off-hand items with a Use effect) | | |  |
 | | | | Companion, Mount (a random favorite, or one picked from your favorites) | | |  |
 
 A button turns itself on the first time you carry (or know) something for it, and stays on

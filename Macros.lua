@@ -365,8 +365,17 @@ end
 
 -- ---- Weapon Swap ----
 -- (a fishing pole is a two-hander too, but the Fishing button looks after that)
+-- (nor a quest's: Torch of Retribution is armor held in both hands)
 function IsTwoHander(id)
-    return EquipSlotOf(id) == "INVTYPE_2HWEAPON" and not IsFishingPole(id)
+    return EquipSlotOf(id) == "INVTYPE_2HWEAPON" and (ItemInstant(id)) == 2
+        and not IsFishingPole(id) and not InSet("quest", id)
+end
+
+-- A held off hand you click for its Use effect (the Off-hand button's), not one
+-- of your weapon sets. What was learned of it counts first: GetItemSpell can
+-- be empty right after login.
+function IsUseOffHand(id)
+    return EquipSlotOf(id) == "INVTYPE_HOLDABLE" and (InSet("offhand", id) or HasUse(id))
 end
 
 OFF_HAND_ITEMS = { INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true, INVTYPE_WEAPONOFFHAND = true }
@@ -392,7 +401,7 @@ function WeaponRecord()
         s.two = main
         return true
     end
-    if off and not IsFishingPole(main) and EquipSlotOf(main) ~= "INVTYPE_2HWEAPON" then
+    if off and not IsUseOffHand(off) and not IsFishingPole(main) and EquipSlotOf(main) ~= "INVTYPE_2HWEAPON" then
         if s.main == main and s.off == off then return false end
         s.main, s.off = main, off
         return true
@@ -401,19 +410,37 @@ function WeaponRecord()
 end
 
 -- The sets you still carry: two-hander, one-hander, off hand (any nil = not ready).
+-- The two-hander you wore last gone: the best one you carry.
 function SwapSets(have)
     local s = WeaponSets()
-    return s.two and have[s.two] and s.two or nil, s.main and have[s.main] and s.main or nil,
-        s.off and have[s.off] and s.off or nil
+    local two = s.two and have[s.two] and IsTwoHander(s.two) and s.two or nil
+    if not two then
+        local level, best = UnitLevel("player") or 1, -1
+        for id in pairs(have) do
+            if IsTwoHander(id) and CanWear(id) then
+                local _, minLevel = ItemInfo(id)
+                minLevel = tonumber(minLevel) or 0
+                if minLevel <= level and minLevel * 10000000 + id > best then
+                    two, best = id, minLevel * 10000000 + id
+                end
+            end
+        end
+    end
+    return two, s.main and have[s.main] and s.main or nil,
+        s.off and have[s.off] and not IsUseOffHand(s.off) and s.off or nil
 end
 
 -- Weapon Swap's macro: holding the two-hander it puts the one-hander and off
 -- hand on, otherwise the two-hander. The condition is the two-hander's own
 -- kind ("Two-Handed Swords", "Staves", ...), which a one-hander never is, so
 -- it works in combat too, where the macro can't be rewritten.
+-- With no two-hander in your bags: just the one-hander and off hand.
 function SwapBody(have)
     local two, main, off = SwapSets(have)
-    if not (two and main and off) then return nil end
+    if not (main and off) then return nil end
+    if not two then
+        return "#showtooltip item:" .. off .. "\n/equipslot 16 item:" .. main .. "\n/equipslot 17 item:" .. off, off
+    end
     local _, _, _, _, sub = ItemInstant(two)
     if type(sub) ~= "string" or sub == "" then return nil end
     local c = "[equipped:" .. sub .. "]"
@@ -423,11 +450,20 @@ function SwapBody(have)
         .. "\n/equip [noequipped:" .. sub .. "] item:" .. two, two
 end
 
+-- Whether you carry both sets (the button only turns itself on then).
+function SwapReady(have)
+    local two, main, off = SwapSets(have)
+    return two ~= nil and main ~= nil and off ~= nil
+end
+
 -- Weapon Swap's popout: the two-handers you carry (a click wears it), then your
--- shields and off hands (a click wears it with your one-hander). Worn ones are
--- marked. None is the button's own item: the button follows what you wear.
+-- shields and off hands, and the second one-hander you last wore when you dual
+-- wield (a click wears it with your one-hander). Worn ones are
+-- marked. Off hands with a Use effect are the Off-hand button's. None is the
+-- button's own item: the button follows what you wear.
 function WeaponList(have)
-    local _, main = SwapSets(have)
+    local _, main, off = SwapSets(have)
+    local same = main ~= nil and main == off   -- (two of the same weapon)
     local now = WornIn(16)
     if now and not IsTwoHander(now) and EquipSlotOf(now) ~= "INVTYPE_2HWEAPON" then main = now end
     local twos, offs = {}, {}
@@ -435,7 +471,8 @@ function WeaponList(have)
         if IsTwoHander(id) then
             twos[#twos + 1] = { id = id, noPick = true, worn = IsEquipped(id), score = id,
                 macro = "/equip item:" .. id, tip = "Click to wear it" }
-        elseif main and OFF_HAND_ITEMS[EquipSlotOf(id) or ""] then
+        elseif main and ((OFF_HAND_ITEMS[EquipSlotOf(id) or ""] and not IsUseOffHand(id))
+            or (id == off and (same or id ~= main))) then
             offs[#offs + 1] = { id = id, noPick = true, worn = IsEquipped(id), score = id,
                 macro = "/equipslot 16 item:" .. main .. "\n/equipslot 17 item:" .. id,
                 tip = "Click to wear it with " .. ItemRef(main) }
@@ -453,6 +490,156 @@ function WeaponList(have)
     return twos
 end
 
+-- ---- Main Hand, Ranged Weapon ----
+-- Swaps the weapon in slot 16 and leaves the off hand alone: one-handers while
+-- you hold a one-hander, two-handers while you hold a two-hander. Ranged Weapon
+-- does the same with slot 18 (bows, guns, wands, thrown weapons, relics).
+MAIN_HAND_KIND = { INVTYPE_WEAPON = "one", INVTYPE_WEAPONMAINHAND = "one", INVTYPE_2HWEAPON = "two" }
+MAIN_HAND_CLASSES = { WARRIOR = true, ROGUE = true, PALADIN = true, SHAMAN = true, DEATHKNIGHT = true,
+    DEMONHUNTER = true, MONK = true }   -- (Main Hand only turns itself on for these)
+
+RANGED_KIND = { INVTYPE_RANGED = "ranged", INVTYPE_RANGEDRIGHT = "ranged", INVTYPE_THROWN = "ranged",
+    INVTYPE_RELIC = "ranged" }
+
+-- A profession's tool, not a weapon to fight with: Mining Pick, Skinning Knife,
+-- Blacksmith Hammer, Arclight Spanner (the game files them as weapon type 14,
+-- Miscellaneous), and those on the game's own list (WEAPON_TOOLS).
+function IsWeaponTool(id)
+    if WEAPON_TOOLS and WEAPON_TOOLS[id] then return true end
+    local class, sub = ItemInstant(id)
+    return class == 2 and sub == 14
+end
+
+function MainHandKind(id, slot)
+    if not id or IsFishingPole(id) or IsWeaponTool(id) then return nil end
+    if slot == 16 and ((ItemInstant(id)) ~= 2 or InSet("quest", id)) then return nil end   -- (a quest's torch)
+    return (slot == 16 and MAIN_HAND_KIND or RANGED_KIND)[EquipSlotOf(id) or ""]
+end
+
+-- db.mainHands[char] = { one = { now, before }, two = ..., ranged = ... }: the
+-- weapons of each kind you held last in the slot.
+function MainHands()
+    local db = DB()
+    if type(db.mainHands) ~= "table" then db.mainHands = {} end
+    local t = db.mainHands[CharKey()]
+    if type(t) ~= "table" then t = {}; db.mainHands[CharKey()] = t end
+    return t
+end
+
+-- Notes the weapon worn now (Events: FishWatch) in the slot of each of these
+-- buttons that is on. Returns true when one changed.
+function MainHandRecord()
+    local changed = false
+    for _, m in ipairs(MACROS) do
+        local id = m.kind == "mainhand" and WornIn(m.slot)
+        local kind = id and MainHandKind(id, m.slot)
+        if kind then
+            local t = MainHands()
+            local last = type(t[kind]) == "table" and t[kind] or nil
+            if not last or last[1] ~= id then
+                t[kind] = { id, last and last[1] or nil }
+                changed = true
+            end
+        end
+    end
+    return changed
+end
+
+-- The popout: the weapon held, the one a click on the button swaps to (the one
+-- you held before it, else your highest, a wand of another school first), then the others. Returns the list,
+-- the weapon held and the one to swap to.
+function MainHandList(slot, have)
+    local now = WornIn(slot)
+    local kind = MainHandKind(now, slot)
+    local off = WornIn(17)
+    local level = UnitLevel("player") or 1
+    local school = kind and WandSchool(now)
+    local recent = MainHands()[kind or (slot == 16 and "one" or "ranged")]
+    local list = {}
+    for id in pairs(have) do
+        local k = MainHandKind(id, slot)
+        local _, minLevel = ItemInfo(id)
+        if k and (not kind or k == kind) and (id == now or (id ~= off and CanWear(id)))
+            and (tonumber(minLevel) or 0) <= level then
+            local e = { id = id, noPick = true, score = (tonumber(minLevel) or 0) * 10000000 + id,
+                macro = "/equipslot " .. slot .. " item:" .. id, tip = "Click to wield it" }
+            if id == now then
+                e.worn, e.score = true, 4e9
+            elseif type(recent) == "table" and id == recent[1] then
+                e.score = 3e9
+            elseif type(recent) == "table" and id == recent[2] then
+                e.score = 2e9
+            elseif school and WandSchool(id) ~= school then
+                e.score = e.score + 1e9   -- (wands: another school before the same one)
+            end
+            list[#list + 1] = e
+        end
+    end
+    table.sort(list, function(x, y) return x.score > y.score end)
+    local first = list[1] and (list[1].worn and list[2] or list[1])
+    if first then first.tip = "The button swaps to this one - click to do it now" end
+    return list, kind and now or nil, first and first.id
+end
+
+-- The bar macro clicks its slot's hidden secure button, which swaps between two
+-- weapons (attributes wa, wb) and keeps working in combat, where the macro can't
+-- be rewritten. Which one is next: by the kind of weapon held (cond) where that
+-- tells them apart, else it alternates.
+MAIN_HAND_BUTTON = { [16] = "AutoMacrosMainHand", [18] = "AutoMacrosRanged" }
+mainHandButtons = {}   -- slot -> its secure button, once made
+function MainHandButton(slot, now, other)
+    if not mainHandButtons[slot] then
+        if not secureHeader then BuildFlyout() end   -- (makes secureHeader)
+        if not secureHeader then return false end
+        local ok, b = pcall(CreateFrame, "Button", MAIN_HAND_BUTTON[slot], UIParent, "SecureActionButtonTemplate")
+        if not ok or not b then return false end
+        b:Hide()
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetAttribute("useOnKeyDown", false)
+        b:SetAttribute("type", "macro")
+        local okW = pcall(SecureHandlerWrapScript, b, "OnClick", secureHeader, [[
+            local cond = self:GetAttribute("cond")
+            local to
+            if cond then
+                to = SecureCmdOptionParse(cond)
+            else
+                to = self:GetAttribute("next")
+                self:SetAttribute("next", to == "b" and "a" or "b")
+            end
+            self:SetAttribute("macrotext", self:GetAttribute(to == "b" and "wb" or "wa"))
+        ]])
+        if not okW then return false end
+        mainHandButtons[slot] = b
+    end
+    local b = mainHandButtons[slot]
+    local cond
+    local _, _, _, _, subNow = ItemInstant(now or other)
+    local _, _, _, _, subOther = ItemInstant(other)
+    local off = slot == 16 and WornIn(17)
+    local subOff
+    if off then _, _, _, _, subOff = ItemInstant(off) end
+    if now and type(subNow) == "string" and subNow ~= "" and subNow ~= subOther and subNow ~= subOff then
+        cond = "[equipped:" .. subNow .. "] b; a"
+    end
+    b:SetAttribute("wa", "/equipslot " .. slot .. " item:" .. (now or other))
+    b:SetAttribute("wb", "/equipslot " .. slot .. " item:" .. other)
+    b:SetAttribute("cond", cond)
+    b:SetAttribute("next", "b")
+    return true
+end
+
+-- The macro: its icon is always the weapon held, in combat too.
+function MainHandBody(slot, now, other)
+    if not now and not other then return nil end
+    local body = "#showtooltip " .. (now and slot or ("item:" .. other))
+    if not other then return body end
+    -- (in combat the macro isn't written, nor the button touched)
+    if InCombatLockdown() or MainHandButton(slot, now, other) then
+        return body .. "\n/click " .. MAIN_HAND_BUTTON[slot]
+    end
+    return body .. "\n/equipslot " .. slot .. " item:" .. other
+end
+
 -- ---- Held off hands with a Use effect (Skull of Impending Doom) ----
 -- The macro lines that put item id on in the off hand. With a two-hander worn
 -- your one-hander goes on first: the game won't put an off hand on over a
@@ -466,7 +653,8 @@ function OffHandLines(id, have)
         if not one then
             for other in pairs(have) do
                 local slot = EquipSlotOf(other)
-                if (slot == "INVTYPE_WEAPON" or slot == "INVTYPE_WEAPONMAINHAND") and (not one or other > one) then
+                if (slot == "INVTYPE_WEAPON" or slot == "INVTYPE_WEAPONMAINHAND") and not IsWeaponTool(other)
+                    and (not one or other > one) then
                     one = other
                 end
             end
@@ -502,8 +690,21 @@ function Candidates(have, setName)
             minLevel = tonumber(minLevel) or 0
             if minLevel <= level then
                 local e = { id = id, score = minLevel * 10000000 + id }
-                if EquipSlotOf(id) == "INVTYPE_HOLDABLE" and setName ~= "travel" then
-                    -- a held off hand: worn, it counts like a potion; not worn it
+                local gear = setName ~= "travel" and NeedsEquip(id)   -- (gear not worn yet)
+                local quest, taken
+                if setName == "quest" then quest, taken = QuestFromSlot(lastLocs[id]) end
+                if quest and taken and not HasUse(id) then
+                    e = nil   -- its quest is taken: nothing left to click
+                elseif quest and not taken and gear then
+                    -- gear that begins a quest: used from its bag slot, like a right-click
+                    -- there (/use item: would put it on)
+                    e.starts = true
+                    e.macro = "/use " .. lastLocs[id][1] .. " " .. lastLocs[id][2]
+                    e.tip = "Click to start its quest"
+                elseif gear and not CanWear(id) then
+                    e = nil
+                elseif OFF_HAND_ITEMS[EquipSlotOf(id) or ""] and setName ~= "travel" then
+                    -- an off hand: worn, it counts like a potion; not worn it
                     -- comes last, and a click puts it on (e.macro: the popout's secure click)
                     e.held = true
                     if not IsEquipped(id) then
@@ -512,6 +713,8 @@ function Candidates(have, setName)
                         e.score = e.score - 2e9
                     end
                     if e.wear == nil and not IsEquipped(id) then e = nil end
+                elseif gear then
+                    e.score = e.score - 2e9   -- last; a click puts it on, the next uses it
                 end
                 if e then list[#list + 1] = e end
             end
@@ -995,6 +1198,14 @@ function NeedsEquip(id)
     return IsEquippable(id) and not IsEquipped(id)
 end
 
+-- Whether your class can wear item id (true when the client can't say).
+function CanWear(id)
+    local fn = C_PlayerInfo and C_PlayerInfo.CanUseItem
+    if not fn then return true end
+    local ok, can = pcall(fn, id)
+    return not ok or can ~= false
+end
+
 function EquipByID(id)
     local fn = (C_Item and C_Item.EquipItemByName) or EquipItemByName
     if not fn then return false end
@@ -1040,6 +1251,8 @@ function BodyMatches(m, body)
     if m.kind == "trinket" and (body:find("/use " .. m.slot, 1, true) or body:find("/equipslot " .. m.slot, 1, true)) then
         return true
     end
+    if m.kind == "mainhand" and (body:find(MAIN_HAND_BUTTON[m.slot], 1, true)
+        or body:find("#showtooltip " .. m.slot, 1, true) or body:find("/equipslot " .. m.slot, 1, true)) then return true end
     if m.kind == "weapons" and (body:find("/equip", 1, true) or body:find("Weapon Swap:", 1, true)) then return true end
     -- empty-state text, in any of the forms used by different versions
     local stem = m.label:gsub("s$", "")

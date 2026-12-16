@@ -45,23 +45,23 @@ setfenv(1, ns)
 --     health / mana (runes); "Use:" mentions your weapon -> weapon buff
 --     (Classic Era's sharpening stones and oils; not devices); absorbs damage
 --     -> resistance (Frozen Rune, deflectors)
---   quest and misc items (often quest rewards): restoring and buffs, as above
---   a quest item ("Quest Item" or the quest class) with a "Use:" line and no
---     button above                         -> quest item (before weapon buff
---                                             and explosives)
--- Gear (rings, cloaks, trinkets) only counts for teleporting, held off hands
--- for their Use effect; other item
--- classes are skipped.
+--   misc items (often quest rewards): restoring and buffs, as above
+--   a quest item ("Quest Item" or the quest class) with a "Use:" line, or one
+--     that begins a quest                  -> quest item, and no other button
+-- Gear counts for its Use effect, like a misc item; one that fits no button goes
+-- on Enemy Debuff (used on a target) or Utility Buff. Trinkets only for
+-- teleporting: they have their own buttons. Other item classes are skipped.
 -- ---------------------------------------------------------------------------
--- item classes worth a look: consumable, armour, reagent (Classic Era files
+-- item classes worth a look: consumable, weapon, armour, reagent (Classic Era files
 -- Anti-Venom there), trade goods, quest (Juju and E'ko are quest items), miscellaneous
-LOOKED_AT = { [0] = true, [4] = true, [5] = true, [7] = true, [12] = true, [15] = true }
--- gear only counts when it teleports you, and only these slots ever do
+LOOKED_AT = { [0] = true, [2] = true, [4] = true, [5] = true, [7] = true, [12] = true, [15] = true }
+-- the gear /amac test looks at: the slots that can teleport you
 TELEPORT_SLOTS = { INVTYPE_FINGER = true, INVTYPE_TRINKET = true, INVTYPE_CLOAK = true, INVTYPE_NECK = true,
     INVTYPE_TABARD = true }
--- held off-hand items with a Use effect (Skull of Impending Doom) go on the
--- button their effect fits, like a potion (OffHandLines puts them on)
-USE_GEAR_SLOTS = { INVTYPE_HOLDABLE = true }
+-- Gear whose Use effect counts: anything you wear or wield but trinkets.
+function IsUseGear(class, slot)
+    return (class == 2 or class == 4) and not NotWorn(slot) and slot ~= "INVTYPE_TRINKET"
+end
 
 -- Armour that is not worn at all ("" / INVTYPE_NON_EQUIP / Classic Era's
 -- INVTYPE_NON_EQUIP_IGNORE): Classic files usable odds and ends there (Mana
@@ -71,13 +71,14 @@ function NotWorn(slot)
 end
 
 -- Worth reading the tooltip of? Known without asking the server: its class is
--- one of LOOKED_AT, and gear only in a slot that can teleport (not chest,
--- legs, boots, ...) or not worn at all. nil when the game does not know the item.
-function WorthALook(id)
+-- one of LOOKED_AT. noGear (/amac test, which would ask the server for every piece
+-- of gear in the game): gear only in a slot that can teleport (not chest, legs,
+-- ...) or not worn at all. nil when the game does not know the item.
+function WorthALook(id, noGear)
     local class, _, _, _, _, slot = ItemInstant(id)
     if class == nil then return nil end
     if not LOOKED_AT[class] then return false end
-    if class == 4 and not (TELEPORT_SLOTS[slot] or USE_GEAR_SLOTS[slot] or NotWorn(slot)) then return false end
+    if noGear and (class == 2 or (class == 4 and not (TELEPORT_SLOTS[slot] or NotWorn(slot)))) then return false end
     return true
 end
 STAT_KEYS = { "strength", "agility", "stamina", "intellect", "spirit" }   -- SPELL_STAT1..5_NAME
@@ -203,6 +204,103 @@ function WordAt(low, w)
     return best
 end
 
+-- The schools of magic a wand can shoot, with the game's own words for them
+-- (globals) and the color of their name on the popout.
+SCHOOLS = {
+    { name = "Holy", globals = { "STRING_SCHOOL_HOLY", "SPELL_SCHOOL1_CAP" }, color = { 1, 0.9, 0.5 } },
+    { name = "Fire", globals = { "STRING_SCHOOL_FIRE", "SPELL_SCHOOL2_CAP" }, color = { 1, 0.5, 0.1 } },
+    { name = "Nature", globals = { "STRING_SCHOOL_NATURE", "SPELL_SCHOOL3_CAP" }, color = { 0.4, 1, 0.4 } },
+    { name = "Frost", globals = { "STRING_SCHOOL_FROST", "SPELL_SCHOOL4_CAP" }, color = { 0.5, 0.85, 1 } },
+    { name = "Shadow", globals = { "STRING_SCHOOL_SHADOW", "SPELL_SCHOOL5_CAP" }, color = { 0.75, 0.55, 1 } },
+    { name = "Arcane", globals = { "STRING_SCHOOL_ARCANE", "SPELL_SCHOOL6_CAP" }, color = { 1, 0.6, 1 } },
+}
+wandSchool = {}   -- item ID -> its school, or false: read this session
+
+-- The school a wand shoots, from the damage line of its tooltip ("22 - 41 Arcane
+-- Damage"; other languages put the numbers last). Returns its entry in SCHOOLS
+-- and its name in the client's language; nil: not a wand, or no data yet.
+function WandSchool(id)
+    local s = wandSchool[id]
+    if s == nil then
+        local class, sub = ItemInstant(id)
+        if class == nil then return nil end
+        s = false
+        if class == 2 and sub == 19 then
+            local lines = TooltipLines(id)
+            if not lines or #lines < 2 then return nil end
+            local use = LowerText(ITEM_SPELL_TRIGGER_ONUSE or "Use:")
+            local equip = LowerText(ITEM_SPELL_TRIGGER_ONEQUIP or "Equip:")
+            for _, text in ipairs(lines) do
+                local low = LowerText(text)
+                if not s and low:find("%d+ ?%- ?%d+") and not low:find("^%+")
+                    and not low:find(use, 1, true) and not low:find(equip, 1, true) then
+                    for _, school in ipairs(SCHOOLS) do
+                        local words = { school.name, _G[school.globals[1]] or school.name, _G[school.globals[2]] or school.name }
+                        for _, word in ipairs(words) do
+                            if not s and type(word) == "string" and word ~= "" and low:find(LowerText(word), 1, true) then s = school end
+                        end
+                    end
+                end
+            end
+        end
+        wandSchool[id] = s
+    end
+    if not s then return nil end
+    return s, _G[s.globals[1]] or _G[s.globals[2]] or s.name
+end
+
+-- A tooltip line (lower case, no color codes) that says the item begins a quest.
+function IsStartsQuestLine(plain)
+    return plain == LowerText(ITEM_STARTS_QUEST or "This Item Begins a Quest")
+        or plain:find("begins a quest", 1, true) ~= nil
+end
+
+-- Whether item id begins a quest; nil when the game has no data for it yet.
+function BeginsQuest(id)
+    local lines = TooltipLines(id)
+    if not lines or #lines < 1 or lines[1] == "" or lines[1] == RETRIEVING_ITEM_INFO then return nil end
+    for _, text in ipairs(lines) do
+        local plain = LowerText(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        if IsStartsQuestLine(plain) then return true end
+    end
+    return false
+end
+
+-- An item that begins a quest becomes the Quest Item button's pick when it comes
+-- into your bags (the update that calls this then rewrites the button). Only
+-- new items are read. Until the bags have settled after a loading screen
+-- (report.bagsReady, Events) what you carry is just noted. Returns true while
+-- a new item has no data yet (UpdateCore looks again a second later).
+bagSeen = {}     -- item ID -> true: was in your bags at the last update
+starterWait = {} -- item ID -> tries, for new items not read yet
+function PickNewStarter(have)
+    for id in pairs(bagSeen) do
+        if not have[id] then bagSeen[id], starterWait[id] = nil, nil end
+    end
+    for id in pairs(have) do
+        if not bagSeen[id] then
+            bagSeen[id] = true
+            if report.bagsReady then starterWait[id] = 0 end
+        end
+    end
+    local waiting = false
+    for id, tries in pairs(starterWait) do
+        local begins = BeginsQuest(id)
+        if begins == nil and tries < 20 then
+            starterWait[id] = tries + 1
+            waiting = true
+        else
+            starterWait[id] = nil
+            if begins then
+                for _, e in ipairs(ALL) do
+                    if e.key == "questitem" then Picks()[e.name] = id end
+                end
+            end
+        end
+    end
+    return waiting
+end
+
 -- Returns a list of set names (empty: belongs nowhere), or nil when the game has
 -- not delivered the item's data yet, or not its "Use:" text (tried again a
 -- second later, see Update).
@@ -258,6 +356,7 @@ function Classify(id)
     -- camp features"), or a sleeping bag (Cozy Sleeping Bag 211527: "Use: Unfurl a
     -- sleeping bag. Resting inside ... bonus to experience")
     local camping = false
+    local foe = false   -- used on a target or an enemy
     for _, text in ipairs(lines) do
         local low = LowerText(text)
         if HasWord(low, "camping feature", "camp feature") then camping = true end
@@ -268,9 +367,7 @@ function Classify(id)
         local plain = low:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
         if plain == LowerText(ITEM_OPENABLE or "<Right Click to Open>") or plain:find("right click to open", 1, true)
             or plain == LowerText(LOCKED or "Locked") then openable = true end
-        if plain == LowerText(ITEM_STARTS_QUEST or "This Item Begins a Quest") or plain:find("begins a quest", 1, true) then
-            startsQuest = true
-        end
+        if IsStartsQuestLine(plain) then startsQuest = true end
         if text:find(use, 1, true) and HasWord(low, "opening of") and HasWord(low, "locks") then lockKey = true end
         -- fishing: a lure, "When applied to your fishing pole, increases Fishing by 25
         -- for 10 min." (put on the pole), or something used by itself, Forever's
@@ -311,6 +408,7 @@ function Classify(id)
             if HasWord(low, "seated", "while eating", "while drinking") then seated = true end
             -- "You can only have the effect of one flask at a time. This effect persists through death."
             if HasWord(low, "one flask", "persists through death") then flask = true end
+            if HasWord(low, "target", "enemy", "enemies", "opponent") and not HasWord(low, "friendly", "party") then foe = true end
             if HasWord(low, "perman") then permanent = true end   -- (also a test item's "Permantly")
             if text:find("%d") then
                 -- (not what it costs: "Restores 900 to 1500 mana at the cost of 600 to 1000 life")
@@ -401,29 +499,30 @@ function Classify(id)
             return nil
         end
     end
+    -- gear with a Use effect goes on the button its effect fits; off hands
+    -- (shields too) also on the Off-hand button
+    local gear = hasUse and IsUseGear(class, slot)
+    local held = gear and OFF_HAND_ITEMS[slot]
+    -- a quest item with a Use effect is for its quest, whatever the effect is
+    if quest and hasUse then return held and { "quest", "offhand" } or { "quest" }, sig end
+    -- (gear too: Monogrammed Sash)
+    if startsQuest then return { "quest" }, sig end
     if travel then return { "travel" }, sig end
     -- Forever's camp features (First Aid Kit, Lodestone, Fish Bowl, the Campfire
     -- Kits, ...): their own button, not Other Buffs
     if camping then return { "camping" }, sig end
-    -- gear: rings, cloaks, trinkets only count for teleports; held off hands
-    -- with a Use effect count like a quest or misc item (restoring, buffs)
-    local held = class == 4 and USE_GEAR_SLOTS[slot] and hasUse
-    if class == 4 and not NotWorn(slot) and not held then return {}, sig end
-    if permanent then return {}, sig end    -- enchants and kits put on gear
+    if (class == 2 or class == 4) and not NotWorn(slot) and not gear then return {}, sig end
+    if permanent then return held and { "offhand" } or {}, sig end    -- enchants and kits put on gear
     if lockKey then return { "skeleton_key" }, sig end   -- (no button: OpenableList uses them)
     if lure then return { "lure" }, sig end   -- (the Fishing button's popout: FishingList)
     if fishBuff then return { "fishing_buff" }, sig end
     -- (before the class rules: clams are Trade Goods 7.11, crates and lockboxes Misc 15.4)
     if openable then return { "openable" }, sig end
-    if startsQuest then return { "quest" }, sig end
     -- a cure, from anything you carry: potions, First Aid's poultices and
     -- tourniquets (trade goods), quest rewards
-    if cure and not quest then return { "cure" }, sig end   -- (a quest item that "cures a sickly animal" is the quest's)
-    local sets = {}
+    if cure then return held and { "cure", "offhand" } or { "cure" }, sig end
+    local sets = held and { "offhand" } or {}
     local restoring = restore and (health or mana) and not weapon   -- (not mana oils)
-    -- something you use to do a quest ("Use: Place the totem at ..."), unless it
-    -- fits a button that helps you (restoring, buffs): those come first
-    local questUse = quest and hasUse
     -- other trade goods and reagents: runes and the like ("Restores 900 to 1500
     -- mana"), on Classic Era sharpening stones and oils (7.0, "Increase sharp
     -- weapon damage"), Frozen Rune and Engineering's deflectors ("Absorbs 500
@@ -436,16 +535,15 @@ function Classify(id)
         if restoring then
             return (health and mana) and { "hpot", "mpot" } or { health and "hpot" or "mpot" }, sig
         end
-        if questUse then return { "quest" }, sig end
         if weapon and hasUse and sub ~= 3 then return { "weapon_buff" }, sig end
         if resist then return { "buff_resistance" }, sig end
         return {}, sig
     end
-    -- quest and misc items (quest rewards are often one or the other) count
-    -- for what helps you: restoring health or mana, and buffs; or as quest items
-    if class == 12 or class == 15 or held then sub = -1 end
+    -- misc items (often quest rewards) count for what helps you: restoring
+    -- health or mana, and buffs
+    if class == 12 or class == 15 or gear then sub = -1 end
     local own = sub ~= -1   -- a consumable (not a quest or misc item)
-    if not own and not (restoring or next(stats) or armor or resist or buff or utility or enemy or questUse) then
+    if not own and not (restoring or next(stats) or armor or resist or buff or utility or enemy) then
         -- a quest or misc item that does none of that
     elseif seated and (health or mana) and not wellFed then
         -- food and drink, also from quests (Clara's Fresh Apple): you sit to eat
@@ -484,9 +582,6 @@ function Classify(id)
     elseif sub ~= 6 and (spellPower or haste) then
         if spellPower then sets[#sets + 1] = "buff_spellpower" end
         if haste then sets[#sets + 1] = "buff_haste" end
-    elseif questUse then
-        -- (before weapon and explosives: "throw it at the wagon" is the quest's)
-        sets[#sets + 1] = "quest"
     elseif weapon and own then
         sets[#sets + 1] = "weapon_buff"
     elseif sub == 0 and (damage or hurts) and not buff then
@@ -497,6 +592,7 @@ function Classify(id)
     elseif sub ~= 6 and buff then
         sets[#sets + 1] = "buff_other"
     end
+    if gear and #sets == 0 then sets[1] = foe and "enemy_debuff" or "buff_utility" end
     return sets, sig
 end
 
@@ -838,7 +934,7 @@ function RulesTest(first, last)
                 local id = run.next
                 if id > last then break end
                 run.next = id + 1
-                if WorthALook(id) then run.found[#run.found + 1] = id end
+                if WorthALook(id, true) then run.found[#run.found + 1] = id end
             end
             if run.next > last then
                 Print(string.format("rules test: %d items to look at, asking the server for them...", #run.found))

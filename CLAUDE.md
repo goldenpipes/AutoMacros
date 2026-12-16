@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.11.0.**
+- **Current version: 1.12.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -279,6 +279,88 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.12.0 - Off-hand button; Weapon Swap without usable off hands (2026-12-15)
+- Lewis: usable off hands (Skull of Impending Doom) should not show on Weapon Swap; wants a
+  button for them in Utility, learned from tooltips. Read as: a new button with all of them,
+  and they stay on the button their effect fits too (1.11.0).
+- CATALOG `offhand` (AM_OffHand, "Off-hand", set `offhand`, character scope, placeholder 4984),
+  Utility group. Classify adds "offhand" to every held item with a Use line, also when no other
+  button fits (only travel / camping / lure / openable returns skip it). CLASSIFIER 33. The button
+  itself is the normal set branch (Candidates `held`, HeldBody).
+- `IsUseOffHand(id)` (Macros.lua) = INVTYPE_HOLDABLE and (InSet offhand or HasUse): WeaponRecord
+  doesn't save one as the off hand (putting the Skull on had replaced the saved shield), SwapSets
+  ignores one already saved, WeaponList leaves them out. Shields with a Use effect still count as
+  shields; off hands without one still count.
+- Lewis: Weapon Swap only ever two-hander <-> one-hander + off hand last worn (shield, or a second
+  one-hander for dual wielders). The button did that already; WeaponList now also lists the saved
+  second one-hander (INVTYPE_WEAPON isn't in OFF_HAND_ITEMS).
+- QUEST_ITEMS + Elemental Attractor **281371** (15.4, no quest line; Wowhead Forever: from quest
+  98477 Unstable Magic, so `true`, not the quest ID: that would hide it after the turn-in).
+  Lewis adds such items with Shift+drop; they are the `how = "manual"` records in his saved data
+  (after a /reload): read them there and add them to QUEST_ITEMS.
+- Guided Buoyancy Accelerant **226856** (12.0, "Increases swim speed"): utility wins over questUse,
+  so it was on Utility Buff only. In QUEST_ITEMS with quest 84137 Mechanical Romance.
+- Lewis (after trying a charges rule and a "both buttons" rule, same day): **quest item + a Use
+  line = Quest Item, nothing else matters.** Classify: `quest and hasUse` -> { "quest" } (a held
+  off hand also "offhand"), before every other rule, so also not on heal / buff / travel buttons.
+  Takes Juju (class 12) off the buff buttons: told Lewis. CLASSIFIER 37. On a rules change a manual record that is
+  only "quest" is dropped when QUEST_ITEMS has the item (Events.lua), so the list takes over.
+- Lewis: picking up an item that begins a quest selects it. `PickNewStarter(have)`
+  (Learning.lua, from UpdateCore after LearnNew): new IDs in the bags -> `BeginsQuest` (tooltip) ->
+  Picks()["AM_QuestItem"]; only once report.bagsReady (3 s after PLAYER_ENTERING_WORLD). In combat
+  the macro follows after it. Quest items that open by right-click stay on Openable Items only.
+- Lewis: all gear with a Use goes on the fitting button (helmets, off hands, ...). `IsUseGear(class,
+  slot)` = classes 2 / 4, worn slots, not trinkets (own buttons; still read for teleports).
+  Classify: `gear` -> sub = -1; no fit -> enemy_debuff when a Use line names a target (`foe`), else
+  buff_utility. Shields / off-hand weapons with a Use count as `held` (also Off-hand button, put on
+  by OffHandLines because of the two-hander lock); IsUseOffHand stays holdables only, so shields
+  stay on Weapon Swap. Candidates: unworn gear -2e9, left out when `CanWear` (C_PlayerInfo.
+  CanUseItem, in Forever's API docs) says no; other gear uses UseBody (/use puts it on) and the
+  popout's EquipByID. All gear carried is read once per build ({} -> ignored). /amac test passes
+  noGear to WorthALook. CLASSIFIER 38. Untested in game.
+- Lewis: a button to swap main hand weapons mid fight (melee). CATALOG `mainhand` (AM_MainHand, kind
+  "mainhand", Gear). Macro "#showtooltip 16" + "/click AutoMacrosMainHand": a hidden
+  SecureActionButtonTemplate whose OnClick is wrapped (restricted env has SecureCmdOptionParse but
+  no IsEquippedItem): attributes wa / wb (macrotext /equipslot 16), `cond` "[equipped:<sub>] b; a"
+  when the two kinds differ and the off hand's is another one, else `next` alternates. Alternating
+  can be one click out after a refused swap or a popout pick in combat; set right by the next
+  update out of combat. `MainHandRecord` (FishWatch) -> db.mainHands[char].one / .two = { now,
+  before }. Auto-on only for MAIN_HAND_CLASSES. Untested in game, incl. /click on it.
+- Lewis: Hunters need to swap their ranged weapon for Nefarian's class call (assumed as in Classic).
+  Then: casters' wands too, so every class; relics (INVTYPE_RELIC) added by me.
+  CATALOG `ranged` (AM_Ranged, "Ranged Weapon", kind "mainhand", slot 18): the Main Hand
+  functions all take the slot now; secure button AutoMacrosRanged, db.mainHands[char].ranged.
+  `RANGED_SLOT = true` in the Forever / ClassicEra / TBC Lists (`needs`); MoP and retail have no
+  ranged slot. Needs a spare weapon: a macro can't take one off in combat. Untested.
+- Lewis: read the wands' school of magic. `WandSchool(id)` (Learning.lua; class 2 sub 19): the
+  tooltip line with "N - N" and a school name (STRING_SCHOOL_* / SPELL_SCHOOLn_CAP globals, else
+  English; Wowhead Forever: "22 - 41 Arcane Damage", ko "... 22 - 41", fr "Degats (Arcanes) : 22 - 41").
+  Cached per session. `ShowSchool` writes it on Ranged Weapon's popout icons; MainHandList puts
+  another school first when no second wand is remembered. Not on the bar button. Untested.
+- Lewis (screenshot): Monogrammed Sash (cloth belt, "This Item Begins a Quest", no Use) wasn't on Quest
+  Item: gear without a Use was dropped before the startsQuest rule; that rule now comes right after
+  quest + Use. `QuestFromSlot(loc)` (Core.lua) = C_Container.GetContainerItemQuestInfo (questID,
+  isActive; in Forever's docs): Candidates("quest") leaves out a starter whose quest is taken or
+  done (unless it has a Use), and gear gets `starts` + "/use <bag> <slot>" (/use item: would equip
+  it). starterQuests adds those quests to QuestItemsStamp. CLASSIFIER 39. Untested in game.
+- Lewis: no profession tools on Main Hand. `IsWeaponTool(id)`: class 2 sub 14 (Wowhead Forever: 5956,
+  2901, 7005, 6219 all 2.14) or `WEAPON_TOOLS` (Forever Lists: Keen Skinning Knife 269716, 2.15 but a
+  skinning tool); in MainHandKind and OffHandLines' one-hander pick. Forever's Cracked / Mithril /
+  Arcanite Blacksmith Hammer (285279-81) are thrown weapons: they stay on Ranged Weapon. Real
+  weapons with a skinning bonus (Pip's Skinner 12709) stay.
+- Lewis: Weapon Swap should show the two-hander while a shield is worn and the shield while a
+  two-hander is. It does (SwapBody's #showtooltip), but Beven's was stuck on "No Weapon Swap": saved
+  two = **10515 Torch of Retribution** (4.0, INVTYPE_2HWEAPON, quest item), no longer carried.
+  IsTwoHander / MainHandKind now want class 2 and not on Quest Item; SwapSets falls back to the best
+  carried two-hander (required level, then ID). Lewis: no two-hander carried -> the button shows the
+  shield (SwapBody without conditions); SwapReady = both sets, for auto-on and the settings count. The macros on disk are in
+  WTF\Account\<acct>\<realm>\<char>\macros-cache.txt: useful to see what a button holds.
+- UI.LearnedText shows "(by hand, item N)" so players can send in what they added.
+- Saved data 2026-12-15 (GOLDENPIPES): Skull 4984 learned as buff_utility on 1.11.0. 1.12.0
+  untested in game. README changed: paste into CurseForge on release.
+- **Confirmed** (Lewis, 2026-12-15: "i tested everything"; not itemised), so the "untested" notes
+  above are out of date.
 
 ## 1.11.0 - held off hands with a Use effect (2026-12-13)
 - Lewis: Skull of Impending Doom **4984** (Wowhead Forever: 4.-5 Off-hand Frills, slot 23 Held

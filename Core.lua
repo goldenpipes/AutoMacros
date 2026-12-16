@@ -1,4 +1,4 @@
--- AutoMacros 1.11.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.12.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -151,7 +151,7 @@ end
 --   noComboFallback   Food / Water do not borrow Food & Drink items when out (0.136.0)
 -- ---------------------------------------------------------------------------
 SCHEMA = 2
-CLASSIFIER = 32 -- (32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
+CLASSIFIER = 39 -- (39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
 
 STYLE_DEFAULTS = {
     glowColor = { 1, 0.15, 0.15, 1 }, glowThickness = 3, glowTexture = "solid",
@@ -536,14 +536,35 @@ function QuestItemOff(id)
     return OnQuest(quest) == false
 end
 
--- The state of those quests, so a quest log update only redoes the buttons
--- when one of them was taken or finished.
+-- The quest the item in a bag slot begins (nil: none, or the game can't say),
+-- and whether you have taken or done it already.
+starterQuests = {}   -- quest ID -> true, for QuestItemsStamp
+function QuestFromSlot(loc)
+    if not loc then return nil end
+    local quest, active
+    if C_Container and C_Container.GetContainerItemQuestInfo then
+        local ok, info = pcall(C_Container.GetContainerItemQuestInfo, loc[1], loc[2])
+        if ok and type(info) == "table" then quest, active = info.questID, info.isActive end
+    elseif GetContainerItemQuestInfo then
+        local ok, _, q, a = pcall(GetContainerItemQuestInfo, loc[1], loc[2])
+        if ok then quest, active = q, a end
+    end
+    if type(quest) ~= "number" or quest == 0 then return nil end
+    starterQuests[quest] = true
+    local flagged = (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) or IsQuestFlaggedCompleted
+    local okF, done = false, false
+    if flagged then okF, done = pcall(flagged, quest) end
+    return quest, (active or OnQuest(quest) or (okF and done)) and true or false
+end
+
+-- The state of those quests, and of the ones your items begin, so a quest log
+-- update only redoes the buttons when one of them was taken or finished.
 function QuestItemsStamp()
-    if not QUEST_ITEMS then return "" end
     local parts = {}
-    for _, quest in pairs(QUEST_ITEMS) do
+    for _, quest in pairs(QUEST_ITEMS or {}) do
         if type(quest) == "number" then parts[#parts + 1] = quest .. "=" .. tostring(OnQuest(quest)) end
     end
+    for quest in pairs(starterQuests) do parts[#parts + 1] = quest .. "=" .. tostring(OnQuest(quest)) end
     table.sort(parts)
     return table.concat(parts, ",")
 end
@@ -716,11 +737,25 @@ CATALOG = {
       kind = "trinket", slot = 13, scope = "character", placeholder = { item = 11122 } },   -- Carrot on a Stick
     { key = "trinket2", name = "AM_Trinket2", title = "Trinket 2", empty = "No Trinket 2", label = "trinkets",
       kind = "trinket", slot = 14, scope = "character", placeholder = { item = 11122 } },
+    -- every off hand with a Use effect, whatever it does (Classify); each is
+    -- also on the button its effect fits. Character tab: the macro may name your
+    -- one-hander (OffHandLines)
+    { key = "offhand", name = "AM_OffHand", title = "Off-hand", empty = "No Off-hand", label = "usable off-hand items",
+      set = "offhand", scope = "character", placeholder = { item = 4984 } },   -- Skull of Impending Doom
     -- two-hander <-> one-hander and shield (or other off hand), the sets learned
     -- from what you wear (WeaponRecord, SwapBody); works in combat
     { key = "weaponswap", name = "AM_WeaponSwap", title = "Weapon Swap", empty = "No Weapon Swap", label = "weapon sets",
       kind = "weapons", scope = "character", placeholder = { item = 12784 },   -- Arcanite Reaper
       emptyText = "Weapon Swap: wear your two-hander once, and your one-hander and shield once, and the button learns them." },
+    -- swaps the main hand between the two weapons you held last, off hand left
+    -- alone; the popout has the others. Works in combat (MainHandButton)
+    { key = "mainhand", name = "AM_MainHand", title = "Main Hand", empty = "No Main Hand", label = "main-hand weapons",
+      kind = "mainhand", slot = 16, scope = "character", placeholder = { item = 2092 } },   -- Worn Dagger
+    -- the same for the ranged slot, where the game has one (RANGED_SLOT): a Hunter's
+    -- spare for Nefarian's class call, a caster's wands, thrown weapons, relics
+    { key = "ranged", name = "AM_Ranged", title = "Ranged Weapon", empty = "No Ranged Weapon", label = "ranged weapons",
+      kind = "mainhand", slot = 18, scope = "character",
+      needs = function() return RANGED_SLOT == true end, placeholder = { item = 2504 } },   -- Worn Shortbow
     -- used on an enemy: nets, glue, Bag of Marbles, Magic Dust, Glowing Wax Stick
     { key = "enemydebuff", name = "AM_EnemyDebuff", title = "Enemy Debuff", empty = "No Enemy Debuff",
       label = "enemy debuff items", set = "enemy_debuff", placeholder = { item = 835 } },   -- Large Rope Net
@@ -881,7 +916,7 @@ function RebuildMacros()
     for _, e in ipairs(CustomEntries()) do ALL[#ALL + 1] = e end
     for _, e in ipairs(ALL) do
         if e.emptyText then EMPTY_MESSAGE[e.empty] = e.emptyText
-        elseif e.set or e.kind == "fishing" or e.kind == "trinket" then EMPTY_MESSAGE[e.empty] = "No " .. e.label .. " in inventory." end
+        elseif e.set or e.kind == "fishing" or e.kind == "trinket" or e.kind == "mainhand" then EMPTY_MESSAGE[e.empty] = "No " .. e.label .. " in inventory." end
         if Enabled(e) and (not e.class or e.class == class) then MACROS[#MACROS + 1] = e end
     end
 end

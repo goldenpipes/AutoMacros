@@ -86,3 +86,5 @@ CONJURE_WATER = { 27090, 10140, 10139, 10138, 6127, 5506, 5505, 5504 }
 FOOD_RANK = { [5349] = 1, [1113] = 2, [1114] = 3, [1487] = 4, [8075] = 5, [8076] = 6, [22895] = 7,
     [22019] = 8 }
 CONJURE_FOOD = { 33717, 28612, 10145, 10144, 6129, 990, 597, 587 }
+-- This game has a ranged weapon slot (18): the Ranged Weapon button.
+RANGED_SLOT = true

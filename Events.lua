@@ -288,10 +288,13 @@ function Init()
         db.schema = SCHEMA   -- version 2 added style, learned and ignored; older data needs no conversion
     end
     if db.classifier ~= CLASSIFIER then
-        -- the learning rules changed: forget automatic results, keep hand-made ones
+        -- the learning rules changed: forget automatic results, keep hand-made
+        -- ones (but not an item put on Quest Item that the built-in list now has)
         if type(db.learned) == "table" then
             for id, rec in pairs(db.learned) do
-                if type(rec) ~= "table" or rec.how ~= "manual" then db.learned[id] = nil end
+                local sets = type(rec) == "table" and rec.how == "manual" and type(rec.sets) == "table" and rec.sets
+                local listed = sets and #sets == 1 and sets[1] == "quest" and QUEST_ITEMS and QUEST_ITEMS[id]
+                if not sets or listed then db.learned[id] = nil end
             end
         end
         if type(db.ignored) == "table" then
@@ -368,7 +371,8 @@ function FishWatch()
         local ok, changed = pcall(FishRecord)
         -- (and Weapon Swap's two sets: WeaponRecord)
         local okW, changedW = pcall(WeaponRecord)
-        if (ok and changed) or (okW and changedW) then Schedule("gear") end
+        local okM, changedM = pcall(MainHandRecord)
+        if (ok and changed) or (okW and changedW) or (okM and changedM) then Schedule("gear") end
     end)
 end
 
@@ -422,8 +426,10 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     else
         if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then FishWatch() end
         if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
+            report.bagsReady = false   -- (PickNewStarter)
             -- bar addons build their buttons a moment after login
             C_Timer.After(3, function()
+                report.bagsReady = true
                 local okScrolls, errScrolls = pcall(UI.RemoveScrollMacros)   -- (once, 0.92.0)
                 if not okScrolls then Fail("removing the old scroll macros", errScrolls) end
                 local okHs, errHs = pcall(UI.RemoveHealthstoneMacro)   -- (0.95.0, per character)

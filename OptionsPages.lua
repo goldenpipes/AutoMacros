@@ -49,7 +49,7 @@ function UI.LearnedText()
             local t = {}
             for _, s in ipairs(type(rec) == "table" and rec.sets or {}) do t[#t + 1] = SetTitle(s) or s end
             rows[#rows + 1] = ItemRef(id) .. " - " .. (#t > 0 and table.concat(t, ", ") or "no button")
-                .. (byHand and " (by hand)" or "")
+                .. (byHand and " (by hand, item " .. id .. ")" or "")
         end
     end
     table.sort(rows, function(a, b) return a:lower() < b:lower() end)

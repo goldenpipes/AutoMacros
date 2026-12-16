@@ -113,8 +113,10 @@ function UI.Available(e, have)
         parts.bags = #FishingList(have)
     elseif e.kind == "trinket" then
         parts.bags = #TrinketList(e.slot, have)
+    elseif e.kind == "mainhand" then
+        parts.bags = #(MainHandList(e.slot, have))
     elseif e.kind == "weapons" then
-        parts.bags = SwapBody(have) and 1 or 0
+        parts.bags = SwapReady(have) and 1 or 0
     elseif e.kind == "collection" then
         parts.spells = math.max(0, #CollectionList(e) - 1)
     elseif e.kind == "spells" then   -- (Portals, Professions)
@@ -365,8 +367,8 @@ UI.BUTTON_GROUPS = {
     { name = "Buffs and Debuffs", buffs = true, keys = { "agility", "intellect", "stamina", "strength", "spirit",
         "armor", "resistance", "haste", "spellpower", "otherbuff", "buffs", "flask", "weaponbuff", "enemydebuff" } },
     { name = "Utility", keys = { "travel", "questitem", "explosives", "professions", "tracking", "utility",
-        "openable", "fishing", "camping", "companion", "mount" } },
-    { name = "Gear", keys = { "trinket1", "trinket2", "weaponswap" } },
+        "openable", "fishing", "camping", "offhand", "companion", "mount" } },
+    { name = "Gear", keys = { "trinket1", "trinket2", "weaponswap", "mainhand", "ranged" } },
     { name = "Class", keys = { "portals", "comprehend", "pets", "aspects", "blessings", "seals" } },
     { name = "Group", keys = { "marker" } },
 }

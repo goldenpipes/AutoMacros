@@ -24,7 +24,12 @@ function Stocked(e, have)
         for _, t in ipairs(TrinketList(e.slot, have)) do if HasUse(t.id) then n = n + 1 end end
         return n
     end
-    if e.kind == "weapons" then return SwapBody(have) and 1 or 0 end   -- (once both sets are known)
+    if e.kind == "mainhand" then   -- (by itself with a second weapon; Main Hand only for melee classes)
+        local _, class = UnitClass("player")
+        local _, now, other = MainHandList(e.slot, have)
+        return ((e.slot == 18 or MAIN_HAND_CLASSES[class]) and now and other) and 1 or 0
+    end
+    if e.kind == "weapons" then return SwapReady(have) and 1 or 0 end   -- (once both sets are known)
     if e.autoSpells then return #KnownSpells(e) end
     if e.set then return #Candidates(have, e.set) end
     return 0
@@ -147,6 +152,9 @@ function UpdateCore()
     local okLearn, errLearn = pcall(LearnNew, look, have)
     if not okLearn then Fail("learning", errLearn) end
     report.learnWaiting = okLearn and errLearn or nil
+    local okStart, waitStart = pcall(PickNewStarter, have)
+    if not okStart then Fail("quest item", waitStart)
+    elseif waitStart then report.learnWaiting = true end
     PerfStep("learning")
     local okAuto, autoChanged = pcall(AutoEnable, have)
     if not okAuto then Fail("switching buttons on", autoChanged)
@@ -261,6 +269,12 @@ function UpdateCore()
             flyoutItems[m.name] = list
             body, id = TrinketBody(m.slot, list, worn)
             body = body or EmptyBody(m.label)
+        elseif m.kind == "mainhand" then
+            -- swaps between the weapon held and the one before it
+            local list, now, other = MainHandList(m.slot, have)
+            flyoutItems[m.name] = list
+            id = now or other
+            body = MainHandBody(m.slot, now, other) or EmptyBody(m.label)
         elseif m.kind == "weapons" then
             -- two-hander <-> one-hander and off hand; until both are known it says how to teach it
             flyoutItems[m.name] = WeaponList(have)
@@ -338,6 +352,8 @@ function UpdateCore()
                 body = SpellBody(id)
             elseif entry and entry.unlock then
                 body = "#showtooltip " .. ItemRef(id) .. "\n" .. entry.unlock   -- a locked box (OpenableList)
+            elseif entry and entry.starts then
+                body = "#showtooltip item:" .. id .. "\n" .. entry.macro   -- gear that begins a quest
             elseif entry and entry.held then
                 body = HeldBody(id, entry)   -- a held off hand (Skull of Impending Doom)
             elseif m.weapon then

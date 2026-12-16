@@ -82,7 +82,16 @@ CONJURE_FOOD = { 28612, 10145, 10144, 6129, 990, 597, 587 }
 -- log; you may keep it afterwards) or true (always).
 -- 213562 Bug Catching Net (Junk; quest 93176 "My Little Friends", Swamp of Sorrows)
 -- 211272 Empty Bait Cage (Junk; "Catch a critter to be used as bait"; quest unknown)
+-- 281371 Elemental Attractor (from quest 98477 "Unstable Magic", used after it)
+-- 226856 Guided Buoyancy Accelerant (swim speed; quest 84137 "Mechanical Romance")
 QUEST_ITEMS = {
     [213562] = 93176,
     [211272] = true,
+    [281371] = true,
+    [226856] = 84137,
 }
+-- This game has a ranged weapon slot (18): the Ranged Weapon button.
+RANGED_SLOT = true
+-- Profession tools the game files as ordinary weapons (IsWeaponTool): 269716 Keen
+-- Skinning Knife, a dagger.
+WEAPON_TOOLS = { [269716] = true }

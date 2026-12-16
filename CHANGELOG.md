@@ -4,6 +4,54 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.12.0 - 2026-12-15
+
+### Added
+- **Main Hand** button, in the Gear group: each click swaps your main hand between the last two
+  weapons you held there, in combat too. Your off hand stays as it is. The button shows the weapon
+  you are holding; its popout has the other weapons you carry. With a one-hander it swaps
+  one-handers, with a two-hander two-handers. Profession tools (Mining Pick, Skinning Knife,
+  Blacksmith Hammer, Arclight Spanner) are left out. It turns itself on for melee classes with a second
+  weapon in their bags; others can switch it on in the settings.
+- **Ranged Weapon** button (WoW Forever, Classic Era, TBC), in the Gear group: the same swap for the
+  ranged slot, in combat too. Casters can change wands for another type of damage, and Hunters can
+  put on a spare when Nefarian calls them, so the call breaks the spare and not their good one.
+  Thrown weapons and relics (idols, librams, totems) work too. In the popout each wand has its
+  type of damage written on it (Fire, Frost, Shadow, ...), read from its tooltip, and until you have
+  held two wands the button swaps to one of another type first.
+- **Gear with a Use effect goes on buttons**: helmets, cloaks, boots, rings, weapons and the rest
+  are sorted by what they do, like off hands since 1.11.0 (run speed on Utility Buff, mana on
+  Restore Mana). Gear that fits no other button goes on Enemy Debuff if it is used on a target,
+  else on Utility Buff. Worn, a click uses it; not worn, a click puts it on (armor can't be
+  changed in combat) and the next one uses it. Trinkets stay on the Trinket buttons.
+- **Off-hand** button, in the Utility group: every off-hand item you carry that has a Use
+  effect, whatever it does, found by reading its tooltip. Worn, a click uses it; not worn, a
+  click puts it on and the next click uses it. The same items are still on the button their
+  effect fits too (Ley Orb on Restore Mana, Skull of Impending Doom on Utility Buff).
+- WoW Forever: Elemental Attractor goes on Quest Item by itself.
+- **Picking up an item that begins a quest puts it on the Quest Item button** right away (after
+  combat if you are fighting), so one click starts the quest. Gear that begins a quest counts too
+  (Monogrammed Sash): the click starts the quest instead of putting it on. Once you have taken the
+  quest, the item leaves the button.
+- The copyable list of learned items (General page) shows the item number of everything you added
+  by hand, so you can send it in to have the item added for everyone.
+
+### Changed
+- Every quest item with a Use effect goes on **Quest Item**, and only there. Before, one whose
+  effect fits another button (a heal, a buff, swim speed) was on that one instead. This includes
+  everything the game files as a quest item, such as Juju Power; Shift+drop one on another
+  button to put it there instead.
+
+### Fixed
+- **Weapon Swap** no longer lists held off-hand items with a Use effect, and no longer takes one
+  as your normal off hand when you put it on to use it. If it had already done so, wear your
+  one-hander with your normal shield or off hand once and it learns them again.
+- **Weapon Swap** stopped working after you held a quest item in both hands (Torch of Retribution):
+  it was taken for your two-hander. Those no longer count, and when the two-hander you wore last is
+  gone (sold, banked) the button uses the best one you carry. With no two-hander in your bags it
+  shows your shield (or other off hand), and a click puts your one-hander and shield on.
+- Weapon Swap's popout now lists your second one-hander when you dual wield.
+
 ## 1.11.0 - 2026-12-13
 
 ### Added

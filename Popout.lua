@@ -662,6 +662,26 @@ function OpenFlyout(button, redraw, f)
     if not ok then error(err, 0) end
 end
 
+-- The school a wand shoots, in its color across the top of its icon (Ranged
+-- Weapon's popout); id nil: none.
+function ShowSchool(e, id)
+    local school, name
+    if id then school, name = WandSchool(id) end
+    if not school then
+        if e.school then e.school:Hide() end
+        return
+    end
+    if not e.school then
+        local ok, fs = pcall(e.CreateFontString, e, nil, "OVERLAY", "NumberFontNormalSmall")
+        if not ok or not fs then fs = e:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") end
+        fs:SetPoint("TOP", e, "TOP", 0, -3)
+        e.school = fs
+    end
+    e.school:SetText(name)
+    e.school:SetTextColor(school.color[1], school.color[2], school.color[3])
+    e.school:Show()
+end
+
 function OpenFlyoutItems(f, p, list, m, chosen)
     -- the bar art behind the items scales with them (only out of combat: it is
     -- anchored to the secure popout; in combat it keeps the size it last had)
@@ -688,11 +708,12 @@ function OpenFlyoutItems(f, p, list, m, chosen)
             e.count:SetText("")
         else
             e.icon:SetTexture(isSpell and (list[i].icon or SpellIcon(list[i].id)) or IconFor({ item = list[i].id }))
-            e.unequipped = (not isSpell) and NeedsEquip(list[i].id)   -- grey until worn
+            e.unequipped = (not isSpell) and not list[i].starts and NeedsEquip(list[i].id)   -- grey until worn
             pcall(e.icon.SetDesaturated, e.icon, e.unequipped and true or false)
             local count = (not isSpell) and CountOf(list[i].id) or nil
             e.count:SetText((count and count > 1) and tostring(count) or "")
         end
+        ShowSchool(e, m.kind == "mainhand" and m.slot == 18 and list[i].id or nil)
         -- highlighted border: the one in use (trinkets, Weapon Swap: the one worn)
         -- (none on Raid Marker: its popout is a palette, not a choice of item)
         e.selected = (((e.pick == chosen) and not e.noPick) or list[i].worn == true) and m.kind ~= "icons"
