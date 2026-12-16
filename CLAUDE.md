@@ -198,12 +198,15 @@ Every change is checked against these before it is handed over. Not published an
   `https://raw.githubusercontent.com/goldenpipes/AutoMacros/master/docs/...`; no relative
   paths like `../../releases` or `CHANGELOG.md`). Whenever a version changes the README,
   tell Lewis to paste it into CurseForge again. Lewis pasted it in on 2026-10-28.
-- **README paste through the browser pane** (Lewis, 2026-12-15): Lewis is signed in to CurseForge there
-  (Log in with Google; the Twitch login is another account). On a release that changes the README,
-  offer to paste it: authors.curseforge.com/#/projects/1769719/description, check the profile says
-  SchwansCS, mode dropdown WYSIWYG -> Markdown, replace all the text (a tiptap editor), Save, then
-  check the public page. Not tried yet: 1.12.0 was already pasted by hand. Signed out: the sign-in is
-  Lewis's. Backup: a short description that rarely changes, `releases\curseforge-description.md`.
+- **README paste through the browser pane: always do it** (Lewis, 2026-12-15: "yes always"): on every
+  release that changes the README, update the CurseForge description too, without asking. Lewis is
+  signed in there (Log in with Google; the Twitch login is another account):
+  authors.curseforge.com/#/projects/1769719/description; check the profile says SchwansCS and the mode
+  is Markdown (its default now). **Works** (1.12.1): the visible `.tiptap.ProseMirror` has `.editor`;
+  one paragraph per line, so add only what changed with `editor.commands.insertContentAt(pos, [plain
+  paragraph nodes], { applyInputRules: false, applyPasteRules: false })`, check the preview, Save
+  ("Changes saved successfully"), then check the public page. Signed out: the sign-in is Lewis's, so
+  ask. Never change anything else there. Backup: `releases\curseforge-description.md`.
 - The CurseForge project **is approved and public** (checked 2026-11-01 in the browser
   pane: https://www.curseforge.com/wow/addons/automacros, by SchwansCS, 27 downloads).
   Scripts get 403 from curseforge.com (bot check); use the browser pane to look. The
@@ -313,7 +316,7 @@ Every change is checked against these before it is handed over. Not published an
   because SafeCollect rescans the buttons first); not seen in the other eight. Left as it is.
 - **Released** 2026-12-15 as a **full release** v1.12.1 (commit ad213d0; notes: the full changelog),
   Latest on GitHub; CurseForge upload run 49717549579, file id 10348924, type release. README
-  changed (New features 1.12.1): to paste into CurseForge.
+  changed (New features 1.12.1): saved on CurseForge 2026-12-15 through the pane.
 
 ## 1.12.0 - Off-hand button; Weapon Swap without usable off hands (2026-12-15)
 - Lewis: usable off hands (Skull of Impending Doom) should not show on Weapon Swap; wants a
