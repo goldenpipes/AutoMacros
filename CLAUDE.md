@@ -205,7 +205,9 @@ Every change is checked against these before it is handed over. Not published an
   is Markdown (its default now). **Works** (1.12.1): the visible `.tiptap.ProseMirror` has `.editor`;
   one paragraph per line, so add only what changed with `editor.commands.insertContentAt(pos, [plain
   paragraph nodes], { applyInputRules: false, applyPasteRules: false })`, check the preview, Save
-  ("Changes saved successfully"), then check the public page. Signed out: the sign-in is Lewis's, so
+  ("Changes saved successfully"), then check the public page. **1.13.0: the editor was in WYSIWYG mode** with
+  real headings, lists and a table: insert formatted nodes there (a bold run + bulletList / listItem), not Markdown text;
+  look at `editor.state.doc` first. Signed out: the sign-in is Lewis's, so
   ask. Never change anything else there. Backup: `releases\curseforge-description.md`.
 - The CurseForge project **is approved and public** (checked 2026-11-01 in the browser
   pane: https://www.curseforge.com/wow/addons/automacros, by SchwansCS, 27 downloads).
@@ -356,8 +358,8 @@ Every change is checked against these before it is handed over. Not published an
 - **Confirmed** (Lewis, 2026-12-17: "everything looks good"; not itemised), so "untested" notes in this section are
   out of date. The EllesmereUI page is still untested.
 - **Released** 2026-12-17 as a **full release** v1.13.0 (commit 81b4015; notes: the full changelog); CurseForge upload
-  run 50127011220, file id 10389149, type release. README changed: the CurseForge description still has to be updated
-  (the pane was signed out).
+  run 50127011220, file id 10389149, type release. CurseForge approved it; description updated
+  and checked on the public page the same day.
 - Started as 1.12.2 (bug fix only), never released under that number:
 - Lewis: in combat, a weapon picked in the Main Hand popout; the one held before never shows up there.
   Cause: LeaveOutOwn takes the held weapon out of the list and the popout's list is frozen in combat.
