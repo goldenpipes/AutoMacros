@@ -46,7 +46,9 @@ function UI.WelcomeButtons()
     local list = {}
     for _, section in ipairs(UI.ButtonSections()) do
         for _, item in ipairs(section.items) do
-            for _, e in ipairs(item.entries or {}) do list[#list + 1] = e end
+            for _, e in ipairs(item.entries or {}) do
+                if not (e.custom or e.oneBuff) then list[#list + 1] = e end
+            end
         end
     end
     return list

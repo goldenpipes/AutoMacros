@@ -75,3 +75,23 @@ FOOD_RANK = { [5349] = 1, [1113] = 2, [1114] = 3, [1487] = 4, [8075] = 5, [8076]
 CONJURE_FOOD = { 28612, 10145, 10144, 6129, 990, 597, 587 }
 -- This game has a ranged weapon slot (18): the Ranged Weapon button.
 RANGED_SLOT = true
+-- Items the learning rules can't place: the sets they belong to.
+LISTED_ITEMS = {
+    [3387] = { "buff_utility", "shield" },   -- Limited Invulnerability Potion
+    -- the Un'Goro crystals (quest class, but for use anywhere)
+    [11562] = { "hpot" },            -- Crystal Restore (heals over 15 sec)
+    [11563] = { "buff_spirit" },     -- Crystal Force
+    [11564] = { "buff_armor" },      -- Crystal Ward
+    [11565] = { "enemy_debuff" },    -- Crystal Yield (lowers its armor)
+    [11566] = { "explosives" },      -- Crystal Charge
+    [11567] = { "buff_other" },      -- Crystal Spire (hurts attackers)
+}
+-- The Shields button: spells that absorb damage or make you immune, by class, best
+-- first (rank 1 of each; Sacrifice, the Voidwalker's, every rank). Vanilla IDs.
+SHIELD_SPELLS = {
+    PALADIN = { 642, 498 },                        -- Divine Shield, Divine Protection
+    PRIEST = { 17 },                               -- Power Word: Shield
+    MAGE = { 11426, 1463, 11958, 543, 6143 },      -- Ice Barrier, Mana Shield, Ice Block, Fire Ward, Frost Ward
+    WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 6229 },   -- Sacrifice, Shadow Ward
+}
+PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true }

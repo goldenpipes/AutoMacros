@@ -85,3 +85,16 @@ WATER_RANK = { [65517] = 1, [65516] = 2, [65515] = 3, [65500] = 4, [43518] = 5, 
 CONJURE_WATER = { 42955 }
 FOOD_RANK = WATER_RANK
 CONJURE_FOOD = CONJURE_WATER
+-- The Shields button: spells that absorb damage or make you immune, by class, best
+-- first. From memory, unverified.
+SHIELD_SPELLS = {
+    PALADIN = { 642, 498 },                -- Divine Shield, Divine Protection
+    PRIEST = { 17 },                       -- Power Word: Shield
+    MAGE = { 11426, 1463, 115610, 45438 }, -- Ice Barrier, Incanter's Ward, Temporal Shield, Ice Block
+    WARLOCK = { 7812, 108416, 6229 },      -- Sacrifice, Sacrificial Pact, Twilight Ward
+    DEATHKNIGHT = { 48707 },               -- Anti-Magic Shell
+}
+PET_SHIELDS = { [7812] = true }
+LISTED_ITEMS = {
+    [3387] = { "buff_utility", "shield" }, -- Limited Invulnerability Potion
+}

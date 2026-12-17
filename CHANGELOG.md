@@ -4,6 +4,44 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.13.0 - 2026-12-17
+
+### Added
+- **Shields** button (Class section) with your class's absorb and immunity spells: Divine Shield, Templar's
+  Bulwark (WoW Forever) and Divine Protection; Power Word: Shield; Ice Barrier, Mana Shield, Ice Block, Fire Ward and Frost Ward; the Voidwalker's
+  Sacrifice (while it is out) and Shadow Ward. A Limited Invulnerability Potion is listed after them, and stays
+  on Utility Buff too.
+- **Popout order**, per button: best first, or last used first (nearest the button).
+- **Reset arrows** in Blizzard's and DaylightUI's settings windows: a setting you changed shows an arrow that
+  puts it back to its default.
+- **Student Fodder** (WoW Forever) is now on Restore Health and Restore Mana, like a rejuvenation potion. It is
+  listed last, so the buttons use it by themselves only when you carry nothing else for them.
+
+### Changed
+- **"Clicking an item" is now called "On-Click Action".** Trinkets, Weapon Swap, Main Hand, Ranged Weapon and
+  Raid Marker always act on the click, so theirs can't be changed.
+- **Per-Button Overrides** moved from the Popout page to the Buttons page, in every settings window (Blizzard's,
+  EllesmereUI's and DaylightUI's). The arrow on a button's row opens its own settings right under it. The arrow by a category's name opens or closes all of them in that category. Each
+  setting shows what that button uses now.
+- **Each button's icon is on its own row** of the Buttons page now, in place of the strip of icons at the top: drag
+  it onto a bar from there. Opening a row shows the button's popout under its icon.
+- **Un'Goro crystals** are no longer on Quest Item but where they help: Crystal Charge on Explosive, Crystal
+  Restore on Restore Health, Crystal Force on Spirit Buff, Crystal Ward on Armor Buff, Crystal Yield on Enemy
+  Debuff and Crystal Spire on Other Buffs.
+- The **+** to make a button of your own is in the Buttons page's Custom section.
+- **Buttons you swap things with** (both trinkets, Main Hand, Ranged Weapon, Seals, Blessings,
+  Aspects, Summon Demon, Tracking): the one you used before is now nearest the button in the
+  popout, so one click goes back to it. Every other button still lists the best one first.
+
+### Fixed
+- **Main Hand / Ranged Weapon:** in combat, the weapon you swapped away from was missing from the
+  popout until the fight was over. It is now the first one, nearest the button.
+- **Main Hand / Ranged Weapon:** after picking a weapon in the popout in combat, the first click on the
+  button could do nothing. It now swaps back.
+- **Item size** showed 10000% instead of 100% in DaylightUI's settings window.
+- **Mini cooldowns** did not show unless you had once changed them for a single button.
+- A pinned popout could use something else than its icon showed after you picked from it.
+
 ## 1.12.1 - 2026-12-15
 
 ### Fixed

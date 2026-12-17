@@ -1,4 +1,4 @@
--- AutoMacros 1.12.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.13.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -37,7 +37,7 @@ end
 HEARTHSTONE = 6948
 -- The spell and item ID lists that differ between games (TRAVEL_SPELLS,
 -- PROFESSION_SPELLS, TRACKING_SPELLS, PORTAL_SPELLS, PET_SPELLS, ASPECT_SPELLS, BLESSING_SPELLS,
--- GREATER_BLESSINGS, SEAL_SPELLS, JUDGEMENT, HS_RANK, CREATE_HS,
+-- GREATER_BLESSINGS, SEAL_SPELLS, JUDGEMENT, SHIELD_SPELLS, HS_RANK, CREATE_HS,
 -- MANA_GEM_RANK, CONJURE_GEM, WATER_RANK, CONJURE_WATER, FOOD_RANK,
 -- CONJURE_FOOD) are in Games\<game>\Lists.lua; only the running game's file
 -- sets them (Game.lua).
@@ -103,6 +103,31 @@ function Picks()
     return db.picks[key]
 end
 
+-- Buttons you swap things with (CATALOG lastFirst): macro name -> { now, before },
+-- what the button uses and what it used before that, which its popout lists first.
+function LastUsed()
+    local db = DB()
+    if type(db.lastUsed) ~= "table" then db.lastUsed = {} end
+    local key = CharKey()
+    if type(db.lastUsed[key]) ~= "table" then db.lastUsed[key] = {} end
+    return db.lastUsed[key]
+end
+
+-- Does button m's popout list what it used before first (nearest the button)?
+-- Its own choice (Per-Button Overrides: db.popOrder[key] "last" / "best"), else
+-- its default (CATALOG lastFirst: the buttons you swap things with).
+function LastFirst(m)
+    local t = DB().popOrder
+    local own = type(t) == "table" and t[m.key] or nil
+    if own then return own == "last" end
+    return m.lastFirst == true
+end
+
+-- Weapon Swap and Raid Marker have an order of their own.
+function HasOrder(m)
+    return m.kind ~= "weapons" and m.kind ~= "icons"
+end
+
 -- The macro slot each button's macro was last found at, per character (macro
 -- name -> index). Wiped after a macro is deleted, as the slots after it move up.
 function MacroSlots()
@@ -156,7 +181,7 @@ end
 --   noComboFallback   Food / Water do not borrow Food & Drink items when out (0.136.0)
 -- ---------------------------------------------------------------------------
 SCHEMA = 2
-CLASSIFIER = 39 -- (39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
+CLASSIFIER = 42 -- (40 to 42: the built-in LISTED_ITEMS; 39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
 
 STYLE_DEFAULTS = {
     glowColor = { 1, 0.15, 0.15, 1 }, glowThickness = 3, glowTexture = "solid",
@@ -230,6 +255,13 @@ function AccentRGB()
     local r, g, b = EUIAccent()
     if r then return r, g, b end
     return 1, 0.82, 0
+end
+
+-- a style setting's built-in value
+function StyleDefault(key)
+    local v = STYLE_DEFAULTS[key]
+    if type(v) == "function" then v = v() end
+    return v
 end
 
 -- Every colour setting has a mode, saved as style[<key>Mode]:
@@ -496,7 +528,7 @@ SPELL_CLASSES = { MAGE = true, WARLOCK = true, PRIEST = true, PALADIN = true, SH
 -- the parts the Buffs button takes for this character: { part = true }. The
 -- class's start, then what this character ticked or unticked
 -- (db.buffStats[char][part] = true / false).
-function BuffParts()
+function BuffParts(defaults)   -- (defaults: without your own choices)
     local _, class = UnitClass("player")
     local out = {}
     for _, s in ipairs(CLASS_BUFF_STATS[class] or BUFF_STATS) do out[s] = true end
@@ -504,7 +536,7 @@ function BuffParts()
     if SPELL_CLASSES[class] then out.spellpower = true end
     local t = DB().buffStats
     local mine = type(t) == "table" and t[CharKey()]
-    if type(mine) == "table" then
+    if type(mine) == "table" and not defaults then
         for part, on in pairs(mine) do out[part] = on and true or nil end
     end
     return out
@@ -744,9 +776,9 @@ CATALOG = {
       kind = "fishing", scope = "character", placeholder = { item = 6256 } },   -- Fishing Pole
     -- the trinket worn in slot 13 / 14: used by a click; the popout has every
     -- trinket you carry, a click wears it in that slot (TrinketList, TrinketBody)
-    { key = "trinket1", name = "AM_Trinket1", title = "Trinket 1", empty = "No Trinket 1", label = "trinkets",
+    { key = "trinket1", lastFirst = true, name = "AM_Trinket1", title = "Trinket 1", empty = "No Trinket 1", label = "trinkets",
       kind = "trinket", slot = 13, scope = "character", placeholder = { item = 11122 } },   -- Carrot on a Stick
-    { key = "trinket2", name = "AM_Trinket2", title = "Trinket 2", empty = "No Trinket 2", label = "trinkets",
+    { key = "trinket2", lastFirst = true, name = "AM_Trinket2", title = "Trinket 2", empty = "No Trinket 2", label = "trinkets",
       kind = "trinket", slot = 14, scope = "character", placeholder = { item = 11122 } },
     -- every off hand with a Use effect, whatever it does (Classify); each is
     -- also on the button its effect fits. Character tab: the macro may name your
@@ -760,11 +792,11 @@ CATALOG = {
       emptyText = "Weapon Swap: wear your two-hander once, and your one-hander and shield once, and the button learns them." },
     -- swaps the main hand between the two weapons you held last, off hand left
     -- alone; the popout has the others. Works in combat (MainHandButton)
-    { key = "mainhand", name = "AM_MainHand", title = "Main Hand", empty = "No Main Hand", label = "main-hand weapons",
+    { key = "mainhand", lastFirst = true, name = "AM_MainHand", title = "Main Hand", empty = "No Main Hand", label = "main-hand weapons",
       kind = "mainhand", slot = 16, scope = "character", placeholder = { item = 2092 } },   -- Worn Dagger
     -- the same for the ranged slot, where the game has one (RANGED_SLOT): a Hunter's
     -- spare for Nefarian's class call, a caster's wands, thrown weapons, relics
-    { key = "ranged", name = "AM_Ranged", title = "Ranged Weapon", empty = "No Ranged Weapon", label = "ranged weapons",
+    { key = "ranged", lastFirst = true, name = "AM_Ranged", title = "Ranged Weapon", empty = "No Ranged Weapon", label = "ranged weapons",
       kind = "mainhand", slot = 18, scope = "character",
       needs = function() return RANGED_SLOT == true end, placeholder = { item = 2504 } },   -- Worn Shortbow
     -- used on an enemy: nets, glue, Bag of Marbles, Magic Dust, Glowing Wax Stick
@@ -803,25 +835,33 @@ CATALOG = {
       kind = "spells", spells = PORTAL_SPELLS, class = "MAGE", scope = "character" },
     -- Warlock demons you can summon; the popout picks which one a click summons.
     -- On by itself once you know one (autoSpells).
-    { key = "pets", name = "AM_Pet", title = "Summon Demon", empty = "Summon Demon", label = "demons",
+    { key = "pets", lastFirst = true, name = "AM_Pet", title = "Summon Demon", empty = "Summon Demon", label = "demons",
       kind = "spells", spells = PET_SPELLS, byName = true, autoSpells = true, class = "WARLOCK",
       scope = "character" },
     -- Hunter aspects; the popout picks which one a click casts. On by itself once
     -- you know one (autoSpells).
-    { key = "aspects", name = "AM_Aspect", title = "Aspects", empty = "Aspects", label = "aspects",
+    { key = "aspects", lastFirst = true, name = "AM_Aspect", title = "Aspects", empty = "Aspects", label = "aspects",
       kind = "spells", spells = ASPECT_SPELLS, byName = true, autoSpells = true, class = "HUNTER",
       scope = "character" },
     -- Paladin blessings; the popout picks which one. Left-click casts it,
     -- right-click its Greater one (GREATER_BLESSINGS) when you know that.
     -- On by itself once you know one (autoSpells).
-    { key = "blessings", name = "AM_Blessing", title = "Blessings", empty = "Blessings", label = "blessings",
+    { key = "blessings", lastFirst = true, name = "AM_Blessing", title = "Blessings", empty = "Blessings", label = "blessings",
       kind = "spells", spells = BLESSING_SPELLS, byName = true, autoSpells = true, class = "PALADIN",
       greater = GREATER_BLESSINGS, scope = "character" },
     -- Paladin seals; the popout picks which one. Left-click puts it on,
     -- right-click casts Judgement (rightSpell) when you know it.
-    { key = "seals", name = "AM_Seal", title = "Seals", empty = "Seals", label = "seals",
+    { key = "seals", lastFirst = true, name = "AM_Seal", title = "Seals", empty = "Seals", label = "seals",
       kind = "spells", spells = SEAL_SPELLS, byName = true, autoSpells = true, class = "PALADIN",
       rightSpell = JUDGEMENT, skipOnBars = true, scope = "character" },
+    -- spells that absorb damage or make you immune, for the classes that have them
+    -- (SHIELD_SPELLS), best first; then a Limited Invulnerability Potion, if carried.
+    -- On by itself once you know one (autoSpells).
+    { key = "shields", name = "AM_Shield", title = "Shields", empty = "No Shields", label = "shields",
+      set = "shield", spells = SHIELD_SPELLS and SHIELD_SPELLS[select(2, UnitClass("player"))] or {},
+      byName = true, spellsFirst = true, autoSpells = true, scope = "character",
+      needs = function() return SHIELD_SPELLS ~= nil and SHIELD_SPELLS[select(2, UnitClass("player"))] ~= nil end,
+      emptyText = "No shields available.", placeholder = { item = 3387 } },
     -- Raid target icons: left-click marks your target (/tm), right-click
     -- places it as a world marker (/wm, where the game has them); pings (/ping)
     -- in the same popout. The popout picks which one a click uses. Off until
@@ -845,7 +885,7 @@ CATALOG = {
     -- every tracking spell you know (your class's, your race's, gathering);
     -- clicking one in the popout switches to it. On by itself once you know one.
     -- tracking: the one switched on is always the button's (ChosenFor).
-    { key = "tracking", name = "AM_Tracking", title = "Tracking", empty = "Tracking",
+    { key = "tracking", lastFirst = true, name = "AM_Tracking", title = "Tracking", empty = "Tracking",
       label = "tracking", kind = "spells", spells = TRACKING_SPELLS, byName = true, autoSpells = true,
       tracking = true, scope = "character" },
 }

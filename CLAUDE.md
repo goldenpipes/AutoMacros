@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.12.1.**
+- **Current version: 1.13.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -288,6 +288,87 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.13.0 - swap buttons: last used nearest the button (2026-12-17)
+- Lewis: best first stays the rule; buttons where you swap (trinkets, weapons, seals, aspects, etc.) list
+  the previously used one first (nearest the button). Not Weapon Swap. CATALOG `lastFirst`: trinket1/2,
+  seals, blessings, aspects, pets, tracking (the last four are my reading of "etc"); `PutLastFirst`
+  (Update.lua, from LeaveOutOwn) with db.lastUsed[char][macro] = { now, before }. In combat: header
+  attributes cur / first<key>, set by the entry clicks.
+- FILL_SNIPPET (out of OPEN_SNIPPET) also refills open popouts at the end of PrepareSecure (`FillOpen`,
+  SecureHandlerExecute): since 1.9.0 a pinned popout drew the new list over the old actions.
+- Lewis: that order as a per-button setting; "Clicking an item" -> **On-Click Action**, a dropdown on each
+  button's row; overrides on the Buttons page; DaylightUI's reset arrow. `LastFirst(m)` (Core) = db.popOrder[key]
+  "last" / "best", else CATALOG lastFirst (now also mainhand / ranged: `HandLastFirst(slot)`, header `best<slot>`);
+  `HasOrder` = not Weapon Swap / Raid Marker. `FixedClick` (trinket, weapons, mainhand, icons) = always "use".
+  `UI.OwnSetting` builds each override (get / set / isSet / reset; picking the default saves nothing).
+  Settings items may have `default`; preview item type "preview" (UI.PreviewBox, HEADERS.override).
+- DaylightUI rows: arrow = `reset = true` + `isSet()` (it then calls set(nil)) or `default` function.
+- Then Lewis: each row only its switch, before the name, and an arrow at the right end ("Overrides" only as its tooltip; `SwitchRow`, a custom row
+  of public API pieces); On-Click Action is in the drawer.
+- Lewis: overrides should drop down under each button's row, not a card with a picker. DaylightUI.lua `Drawer`:
+  a custom row per button, hidden unless `UI.popoutKey` is it; one shared set of rows (`drawerBox`, made on first
+  open with DaylightUI.Widgets.Row, internal) moves to the open one. Without Widgets.Row: the card
+  (`HasDrawers`).
+- Lewis: the preview left of the drawer's rows (76 wide, always: his columns are ~411 units, the window is scaled 1.2).
+- Button strip sometimes missing on DaylightUI's page: likely row:GetWidth() reading 0 on the first layout (cause
+  inferred). `RowWidth(row)` = the card's width; use it in custom rows.
+- Lewis: expand / collapse all per category: `AllButton` on the card's title line (card.title, internal). Drawers are
+  now any number at once: `openKeys`, a pool of boxes (`BoxFor`), each row's functions run with UI.popoutKey set to
+  the box's button (`For`); previews have `slot` / `previewKey` (UI.ShowHeader). (Replaces the single `drawerBox`.)
+- Lewis: Student Fodder **216619** (0.8; "Eat a handful and make up for lost time on the trail!", 5 min; Wowhead:
+  heals ~500 + a resource, then 175 per tick) counts as a rejuvenation potion. `LISTED_ITEMS` (Games\Forever\Lists.lua) =
+  { [id] = { sets, last = true } } for items whose tooltip says nothing; last = score - 1e9. CLASSIFIER 40.
+- Lewis: the same on Blizzard's and EllesmereUI's pages. Item type "buttonrows" (was buttongrid; OptionsPages.lua):
+  two buttons to a row, arrow per button, drawer full width under the row with its name as title. Blizzard:
+  `UI.BuildButtonRows`, page `blocks = true`: sections are frames and `UI.Restack` moves them, nothing is rebuilt.
+  EllesmereUI: `UI.BuildEUIButtonRows`, its DualRows, page rebuilt per click. Shared by all three: `UI.openKeys`,
+  `UI.ToggleDrawers`, `UI.With`, `UI.OwnItems(key)`. Blizzard's page also has reset arrows (`UI.ResetArrow`).
+  **EllesmereUI is not installed on this PC any more** (2026-12-17): its page is untested.
+- Lewis: Un'Goro crystals 11562-11567 (class 12, so Quest Item took them) are in LISTED_ITEMS (Forever, Classic Era,
+  TBC): hpot, spirit, armor, enemy debuff, explosives, other. CLASSIFIER 41.
+- Lewis: a button per class with its shields (Divine Shield / Protection, PW:S, mages, Voidwalker Sacrifice, LIP
+  "maybe"). CATALOG `shields` (AM_Shield, set "shield" + `spells` = SHIELD_SPELLS[class] from the Lists, byName,
+  `spellsFirst`, autoSpells, `needs` = the class has a list). Sacrifice = PET_SHIELDS (PetKnowsSpell). LIP 3387 =
+  LISTED_ITEMS { buff_utility, shield }: he pointed out it had a button already, so it keeps that one. CLASSIFIER 42.
+  Left out: damage reduction (Shield Wall, Evasion, Barkskin), Blessing of Protection, Holy Shield. Forever IDs checked
+  on Wowhead; TBC, MoP, retail from memory. Lewis added Templar's Bulwark 1311015 (Forever talent, also Forbearance).
+- Lewis: no icon strip on the Buttons page; each button's icon on its own row, its popout hanging from it while the row
+  is open (no separate preview). `UI.RowIcon(slot, key, parent)` (b / e / d = Blizzard, EllesmereUI, DaylightUI; kept
+  and reused), `UI.Hang` / `UI.LayoutHang` (scaled to the icon, as many items as fit; the icon moves down so both are centered in the row + drawer). Blizzard's and EllesmereUI's
+  rows are one button each again. UI.PreviewBox stays only for DaylightUI's custom-button drawer. RefreshHeaders
+  updates the icons. Headers are measured at scale 1 (a shrunk one kept shrinking on refreshes).
+- Lewis: a + for a new button in the Custom section too (end of UI.BuildCustomRows; the section always shows now).
+- Lopsided columns on DaylightUI's Buttons page (Lewis's screenshot): its page keeps each card's column while open
+  (`p.laidFor`, internal), so cards placed while drawers were open stay put. RefreshDUIPage clears laidFor while
+  UI.openKeys is empty.
+- DaylightUI's "%" sliders count 1 as 100%: Rows scales by 0.01.
+- MiniCooldownsOn read `type(x) == "table" and x[key]` = false without a table, so mini cooldowns were off for
+  anyone who never set a per-button one (since 1.4.0). Same trap as SkipOnBars in 1.8.0.
+- Efficiency pass (Lewis): play-time code was fine (no new polling / events). Settings page: row icons redraw once per
+  frame (`UI.QueueIcons`; a page's refresher calls `icon.Refresh`, never `icon.Update`), `RefreshHeaders(key)` = that
+  button's icon only (slider drags), bag counts kept until the next update (`UI.Counted`, emptied by
+  report.afterUpdate), `UI.Hang` skips a popout already laid out there. `Refresh()` already redraws our pages and
+  previews (afterUpdate): don't call RefreshHeaders / RefreshPanels after it, only RefreshEUIPage.
+- DaylightUI redraws a row's reset arrow only on a page refresh (rows with their own get / set announce nothing):
+  `Watched(state, set)` refreshes the page when a row goes on or off its default. Own rows need it too.
+- Every setting has a reset arrow (Lewis), except the buttons' on/off switches.
+- **Confirmed** (Lewis, 2026-12-17: "everything looks good"; not itemised), so "untested" notes in this section are
+  out of date. The EllesmereUI page is still untested.
+- Started as 1.12.2 (bug fix only), never released under that number:
+- Lewis: in combat, a weapon picked in the Main Hand popout; the one held before never shows up there.
+  Cause: LeaveOutOwn takes the held weapon out of the list and the popout's list is frozen in combat.
+- First try (in combat the list had the held weapon too, bordered): Lewis doesn't want the held one
+  listed, it is the button itself.
+- Now PrepareSecure hands over every weapon (`wp<id>_<i>`, the held one last) and OPEN_SNIPPET skips
+  the held one as it opens: what the bar button shows (GetActionInfo is in the restricted env; only
+  believed when it is one of the weapons), else header attribute `held<slot>`. SWAP_SNIPPET (entry
+  click, AutoMacrosMainHand / AutoMacrosRanged click) sets `held<slot>` and `last<slot>` and puts the old
+  weapon first (nearest the button; Lewis: last used at the bottom) in every open popout (pinned ones
+  too); RedrawSwaps draws that.
+- The bar button alternates by `held<slot>` (was its own `next`, wrong after a popout pick in combat), or goes to
+  `last<slot>` when a third weapon was used.
+  Untested in game.
 
 ## 1.12.1 - optimization pass (2026-12-15)
 - Lewis: "optimize the addon again with all the known tricks, and push it as a bugfix". No behavior

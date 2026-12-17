@@ -90,8 +90,33 @@ QUEST_ITEMS = {
     [281371] = true,
     [226856] = 84137,
 }
+-- Items the learning rules can't place (the tooltip doesn't say what they do, or
+-- they count as quest items): the sets they belong to. last =
+-- used only when you pick it or carry nothing else for that button.
+-- 216619 Student Fodder (quest reward; heals and restores mana, not seated)
+LISTED_ITEMS = {
+    [216619] = { "hpot", "mpot", last = true },
+    [3387] = { "buff_utility", "shield" },   -- Limited Invulnerability Potion
+    -- the Un'Goro crystals (quest class, but for use anywhere)
+    [11562] = { "hpot" },            -- Crystal Restore (heals over 15 sec)
+    [11563] = { "buff_spirit" },     -- Crystal Force
+    [11564] = { "buff_armor" },      -- Crystal Ward
+    [11565] = { "enemy_debuff" },    -- Crystal Yield (lowers its armor)
+    [11566] = { "explosives" },      -- Crystal Charge
+    [11567] = { "buff_other" },      -- Crystal Spire (hurts attackers)
+}
 -- This game has a ranged weapon slot (18): the Ranged Weapon button.
 RANGED_SLOT = true
 -- Profession tools the game files as ordinary weapons (IsWeaponTool): 269716 Keen
 -- Skinning Knife, a dagger.
 WEAPON_TOOLS = { [269716] = true }
+-- The Shields button: spells that absorb damage or make you immune, by class, best
+-- first (rank 1 of each; Sacrifice, the Voidwalker's, every rank). Checked on Wowhead
+-- Forever.
+SHIELD_SPELLS = {
+    PALADIN = { 642, 1311015, 498 },               -- Divine Shield, Templar's Bulwark (talent), Divine Protection
+    PRIEST = { 17 },                               -- Power Word: Shield
+    MAGE = { 11426, 1463, 11958, 543, 6143 },      -- Ice Barrier, Mana Shield, Ice Block, Fire Ward, Frost Ward
+    WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 6229 },   -- Sacrifice, Shadow Ward
+}
+PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true }

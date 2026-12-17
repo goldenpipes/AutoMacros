@@ -13,6 +13,18 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.13.0** (2026-12-17)
+- **Buttons you swap things with** (trinkets, weapons, seals, blessings, aspects, demons, tracking) keep the one you
+  used before nearest the button in the popout.
+- **Shields** button for Paladins, Priests, Mages and Warlocks: your absorb and immunity spells on one button.
+- **Popout order** for each button: best first or last used first.
+- **On-Click Action** (was "Clicking an item") and the other Per-Button Overrides are on the Buttons page now: the
+  arrow on a button's row opens them right under it. Each button's icon is on its row, to drag onto a bar.
+  A setting you changed has an arrow to reset it.
+- **Student Fodder** is on Restore Health and Restore Mana, and the **Un'Goro crystals** are on the buttons they fit
+  (Crystal Charge on Explosive, for example).
+- **Main Hand / Ranged Weapon:** in combat, the weapon you swap away from is back in the popout.
+
 **1.12.1** (2026-12-15)
 - Lighter while you play: far less work when you loot, in combat and with tooltips open.
 
@@ -87,7 +99,7 @@ you like: no extra bar to place, unlike AutoBar.
   cooldown, then back to the spell when it's ready.
 - **Mini cooldowns:** small icons over a button with the seconds left: Recently Bandaged,
   Cannibalize / Rapid Regeneration, and the Healthstone's cooldown. Switch them off on the
-  Popout page, for all buttons or one at a time.
+  Popout page for all buttons, or on the Buttons page for one at a time.
 - **Restore Health** flashes while a Warlock carries no Healthstone.
 - Cooldowns on AutoMacros buttons count in plain seconds from 99 down instead of "1:29".
 
@@ -145,7 +157,7 @@ you like: no extra bar to place, unlike AutoBar.
 | Rage Potion | Food & Drink | Other Buffs | Explosives | Main Hand (swaps between your last two main-hand weapons) | Warlock Summon Demon |  |
 | Bandage | Buff Food | Flask | Professions | Ranged Weapon (swaps between two wands, bows, guns or relics) | Hunter Aspects |  |
 | Debuff Cure | | Weapon Buff | Tracking | | Paladin Blessings (right-click: Greater Blessing), Paladin Seals (right-click: Judgement) |  |
-| | | Enemy Debuff (nets, glue, Bag of Marbles) | Utility Buff (speed, immunity, escapes) | | |  |
+| | | Enemy Debuff (nets, glue, Bag of Marbles) | Utility Buff (speed, immunity, escapes) | | Shields (Paladin, Priest, Mage, Warlock) |  |
 | | | | Openable Items (clams, crates, lockboxes) | | |  |
 | | | | Fishing (puts your pole on and your weapons back; lures in the popout) | | |  |
 | | | | Camping (WoW Forever: campfire kits, First Aid Kit, Lodestone, sleeping bags and other camp features) | | |  |

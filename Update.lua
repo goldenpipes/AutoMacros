@@ -320,9 +320,10 @@ function UpdateCore()
                     return x.score > y.score
                 end)
             end
-            -- the button's spells you know, after the items (saved as negative picks)
-            for _, s in ipairs(KnownSpells(m)) do
-                list[#list + 1] = { id = s.id, spell = true, pick = -s.id }
+            -- the button's spells you know, after the items (Shields: before them),
+            -- saved as negative picks, or by name
+            for i, s in ipairs(KnownSpells(m)) do
+                table.insert(list, m.spellsFirst and i or #list + 1, { id = s.id, spell = true, pick = s.pick or -s.id })
             end
             -- the spell that makes them (Conjure Water, Create Healthstone, ...)
             -- whenever you know it, your best rank only, last; picked by name,
@@ -354,7 +355,7 @@ function UpdateCore()
                 -- left-click uses the chosen item, right-click makes more
                 body = "#showtooltip " .. ItemRef(id) .. "\n/cast [btn:2] " .. create .. "\n/use [nobtn:2] item:" .. id
             elseif not id then
-                body = EmptyBody(m.label)
+                body = m.emptyText and ("/amac empty " .. m.emptyText) or EmptyBody(m.label)
             elseif spellUsed then
                 body = SpellBody(id)
             elseif entry and entry.unlock then
@@ -414,6 +415,23 @@ function LeaveOutOwn(m, id, spellUsed)
             end
             flyoutItems[m.name] = others
             buttonEntry[m.name] = e
+            if m.kind ~= "mainhand" and HasOrder(m) and LastFirst(m) then PutLastFirst(m, e.pick or e.id, others) end
+            return
+        end
+    end
+end
+
+-- Notes that swap button m now uses `key`, and moves what it used before that to
+-- the front of its popout's list (nearest the button).
+function PutLastFirst(m, key, list)
+    local t = LastUsed()[m.name]
+    if not t then t = {}; LastUsed()[m.name] = t end
+    if t.now ~= key and report.bagsReady then   -- (not while logging in)
+        t.now, t.before = key, t.now
+    end
+    for i, e in ipairs(list) do
+        if (e.pick or e.id) == t.before then
+            table.insert(list, 1, table.remove(list, i))
             return
         end
     end

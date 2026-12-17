@@ -11,7 +11,7 @@ setfenv(1, ns)
 -- Flyout: hover a button whose category has two or more usable items in your
 -- bags and a popup of those items appears beside it, each with the game's own
 -- item tooltip. Clicking an item uses it and/or makes it the macro's default
--- (Popout page, "Clicking an item"; picking the best item goes back to
+-- (its On-Click Action; picking the best item goes back to
 -- automatic). A small tab on the button shows that a popup is available.
 -- Choosing rewrites the macro, so in combat the change is applied when combat
 -- ends.
@@ -46,10 +46,16 @@ lookStale, lookStamp = true, nil   -- (the items need dressing: PrepareSecure)
 -- button's item, "set" only make it the button's item, "use" only use it.
 POPOUT_CLICKS = { { key = "useset", label = "Use and set" }, { key = "set", label = "Set only" },
     { key = "use", label = "Use only" } }
--- What clicking an item in a popout does: button m's own choice
--- (db.popClick[key], Shift+right-click on the Buttons page), else the Popout
--- page's (db.popoutClick).
+-- The On-Click Action: what clicking an item in a popout does. Button m's own
+-- choice (db.popClick[key], on the Buttons page), else the Popout page's
+-- (db.popoutClick). Gear swaps and Raid Marker always act on the click.
+FIXED_CLICK = { trinket = true, weapons = true, mainhand = true, icons = true }
+function FixedClick(m)
+    return m ~= nil and FIXED_CLICK[m.kind] == true
+end
+
 function PopoutClick(m)
+    if FixedClick(m) then return "use" end
     local own = m and type(DB().popClick) == "table" and DB().popClick[m.key]
     if own == "useset" or own == "set" or own == "use" then return own end
     local v = DB().popoutClick
@@ -63,19 +69,21 @@ function OwnPopoutClick(e)
     return type(t) == "table" and t[e.key] or nil
 end
 
--- the next one (Default, Use and set, Set only, Use only), saved for e
-function NextPopoutClick(e)
-    local order = { false, "useset", "set", "use" }
-    local cur = OwnPopoutClick(e) or false
-    local nxt = false
-    for i, v in ipairs(order) do
-        if v == cur then nxt = order[i % #order + 1] end
-    end
+-- saves it for e (nil, or the same as the Popout page's: it follows that again)
+function SetPopoutClick(e, v)
+    if FixedClick(e) then return end
     local db = DB()
     if type(db.popClick) ~= "table" then db.popClick = {} end
-    db.popClick[e.key] = nxt or nil
+    db.popClick[e.key] = (v ~= PopoutClick()) and v or nil
     pcall(PrepareSecure)
-    return nxt or nil
+end
+
+-- the next one (Use and set, Set only, Use only)
+function NextPopoutClick(e)
+    local cur = PopoutClick(e)
+    for i, c in ipairs(POPOUT_CLICKS) do
+        if c.key == cur then return SetPopoutClick(e, POPOUT_CLICKS[i % #POPOUT_CLICKS + 1].key) end
+    end
 end
 
 function CountOf(id)
@@ -230,6 +238,39 @@ POPOUT_CLICK_TIPS = {
     use = "Click to use it",
 }
 
+-- Main Hand / Ranged Weapon: weapon `new` goes in slot g. In every open popout that
+-- has it, the weapon held until now comes first (nearest the button) and those
+-- before the new one move up a place. On the header: held<g> the weapon held,
+-- last<g> the one before it (PrepareSecure out of combat, then these clicks).
+SWAP_SNIPPET = [[
+    local old = owner:GetAttribute("held" .. g)
+    owner:SetAttribute("held" .. g, new)
+    if old and old ~= new then
+        owner:SetAttribute("last" .. g, old)
+        for k = 1, owner:GetAttribute("count") or 1 do
+            local ff = owner:GetFrameRef("flyout" .. k)
+            if ff and ff:IsShown() then
+                local at
+                for i = 1, owner:GetAttribute("max") or 0 do
+                    local e = owner:GetFrameRef("e" .. k .. "_" .. i)
+                    if e and e:IsShown() and e:GetAttribute("weapon") == new and e:GetAttribute("gear") == g then
+                        at = i
+                    end
+                end
+                local put = old
+                -- (best<g>: best first, so it only takes the new one's place)
+                for i = (at and owner:GetAttribute("best" .. g)) and at or 1, at or 0 do
+                    local e = owner:GetFrameRef("e" .. k .. "_" .. i)
+                    local was = e:GetAttribute("weapon")
+                    e:SetAttribute("weapon", put)
+                    e:SetAttribute("macrotext", "/equipslot " .. g .. " item:" .. put)
+                    put = was
+                end
+            end
+        end
+    end
+]]
+
 -- Item i of the popout: a secure button. Its type / item / spell attributes are
 -- set by the opening snippet (so in "Set only" a click uses nothing); the game
 -- uses it on the click, then the wrapped OnClick's post snippet closes the
@@ -250,6 +291,7 @@ function Entry(f, i)
         if IsControlKeyDown() then PinChanged(fl, true) end
         local pinned = IsPinned(fl)
         if not m then return end
+        if m.kind == "mainhand" then RedrawSwaps() return end
         -- gear that is not worn yet is put on (not used), so the button can show its cooldown
         if self.noPick then return end   -- (a lure or fishing item: used, the button keeps its pole)
         if self.unequipped and self.macroText then
@@ -317,6 +359,17 @@ function Entry(f, i)
             -- (a pinned popout stays open on every click: the pin button unpins it)
             "local slot = " .. f.slot .. "\n" .. [[local f = owner:GetFrameRef("flyout" .. slot)
             local pb = owner:GetFrameRef("pin" .. slot)
+            local new, g = self:GetAttribute("weapon"), self:GetAttribute("gear")
+            if new then
+                ]] .. SWAP_SNIPPET .. [[
+            end
+            -- a swap button: what was used before this click comes first from now on
+            local cat = owner:GetAttribute("cat" .. (f:GetAttribute("open") or 0))
+            local at = self:GetAttribute("index")
+            if cat and at and owner:GetAttribute("cur" .. cat) ~= at then
+                owner:SetAttribute("first" .. cat, owner:GetAttribute("cur" .. cat))
+                owner:SetAttribute("cur" .. cat, at)
+            end
             if IsControlKeyDown() then
                 f:UnregisterAutoHide()
                 if pb then pb:SetAttribute("pinned", true) end
@@ -407,6 +460,94 @@ function LayoutFlyout(f, list, n, button, arrow, dir)
     end
 end
 
+-- Puts button number id's items into popout f (number slot): part of OPEN_SNIPPET,
+-- and of what refills an open one (FillOpen).
+FILL_SNIPPET = [[
+    local n = owner:GetAttribute("n" .. id) or 0
+    f:SetWidth(owner:GetAttribute("w" .. id))
+    f:SetHeight(owner:GetAttribute("h" .. id))
+    local setOnly = owner:GetAttribute("mode" .. id) == "set"
+    local k, bw = owner:GetAttribute("k" .. id) or 1, owner:GetAttribute("bw" .. id)
+    local weapons, g = owner:GetAttribute("weapons" .. id) or 0, owner:GetAttribute("gear" .. id)
+    local skip
+    if weapons > 0 then
+        local shows
+        local action = owner:GetAttribute("action" .. id)
+        if action and not owner:GetAttribute("filling") then
+            local _, what = GetActionInfo(action)
+            shows = what
+        end
+        local held = owner:GetAttribute("held" .. g)
+        for i = 1, weapons do
+            local w = owner:GetAttribute("wp" .. id .. "_" .. i)
+            if w == shows then
+                skip = i
+                if held and held ~= w then owner:SetAttribute("last" .. g, held) end
+                owner:SetAttribute("held" .. g, w)
+                break
+            elseif w == held then
+                skip = i
+            end
+        end
+        skip = skip or weapons
+    end
+    -- the weapon held before this one comes first, then the others in their order
+    local first
+    for i = 1, weapons do
+        if i ~= skip and not owner:GetAttribute("best" .. g)
+            and owner:GetAttribute("wp" .. id .. "_" .. i) == owner:GetAttribute("last" .. g) then first = i end
+    end
+    local from = 0
+    -- a swap button: the one used before the last click (in combat) comes first
+    local cat = owner:GetAttribute("cat" .. id)
+    local lead = cat and owner:GetAttribute("first" .. cat)
+    if lead and lead > n then lead = nil end
+    for i = 1, owner:GetAttribute("max") do
+        local e = owner:GetFrameRef("e" .. slot .. "_" .. i)
+        if i <= n then
+            local key = id .. "_" .. i
+            e:SetScale(k)   -- (this button's own item size)
+            if bw then
+                e:SetWidth(bw)
+                e:SetHeight(bw)
+            end
+            e:ClearAllPoints()
+            e:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", owner:GetAttribute("ex" .. key), owner:GetAttribute("ey" .. key))
+            local at = i   -- (its place in the list)
+            if lead and i == 1 then at = lead elseif lead and i <= lead then at = i - 1 end
+            e:SetAttribute("index", at)
+            key = id .. "_" .. at
+            local t = owner:GetAttribute("t" .. key)
+            -- (u: always used, also on Set only: a lure, which is never the button's item)
+            if (setOnly and not owner:GetAttribute("u" .. key)) or t == "" then t = nil end
+            e:SetAttribute("type", t)
+            e:SetAttribute("item", t == "item" and owner:GetAttribute("v" .. key) or nil)
+            e:SetAttribute("spell", t == "spell" and owner:GetAttribute("v" .. key) or nil)
+            -- (Blessings: right-click casts the Greater one; Seals: Judgement)
+            e:SetAttribute("spell2", t == "spell" and owner:GetAttribute("g" .. key) or nil)
+            e:SetAttribute("macrotext", t == "macro" and owner:GetAttribute("v" .. key) or nil)
+            local w
+            if first and i == 1 then
+                w = owner:GetAttribute("wp" .. id .. "_" .. first)
+            elseif skip then
+                from = from + 1
+                if from == skip or from == first then from = from + 1 end
+                if from == skip or from == first then from = from + 1 end
+                w = owner:GetAttribute("wp" .. id .. "_" .. from)
+            end
+            e:SetAttribute("weapon", w)
+            e:SetAttribute("gear", w and g or nil)
+            if w then
+                e:SetAttribute("type", "macro")
+                e:SetAttribute("macrotext", "/equipslot " .. g .. " item:" .. w)
+            end
+            e:Show()
+        else
+            e:Hide()
+        end
+    end
+]]
+
 -- The snippet wrapped round an action button's OnEnter (the game runs it, in
 -- combat too; "id" is set in front of it, see WrapButton). Reads what
 -- PrepareSecure left on the header: n<id> items, the popout's size w/h and
@@ -414,6 +555,10 @@ end
 -- items' scale and width: the button's own Item size), per item ex/ey
 -- (its place) and t/v (item, spell or macro text to run; "" for none, e.g. gear to put on).
 -- "Set only" leaves the items without a type, so a click uses nothing.
+-- Main Hand / Ranged Weapon (gear<id> = the slot): weapons<id> of them in
+-- wp<id>_<i>, the held one too; that one is skipped as it opens, so the popout is
+-- right after a swap in combat. Held: what the bar button (action<id>) shows, else
+-- held<slot> (SWAP_SNIPPET), else the last one.
 OPEN_SNIPPET = [[
     if owner:GetAttribute("off") then return end
     -- "Show with": only while that modifier key is held (none = always)
@@ -440,37 +585,9 @@ OPEN_SNIPPET = [[
     if not (f:IsShown() and f:GetAttribute("open") == id) then
         f:SetAttribute("open", id)
         f:ClearAllPoints()
-        f:SetWidth(owner:GetAttribute("w" .. id))
-        f:SetHeight(owner:GetAttribute("h" .. id))
         f:SetPoint(owner:GetAttribute("pt" .. id), self, owner:GetAttribute("rpt" .. id),
             owner:GetAttribute("x" .. id), owner:GetAttribute("y" .. id))
-        local setOnly = owner:GetAttribute("mode" .. id) == "set"
-        local k, bw = owner:GetAttribute("k" .. id) or 1, owner:GetAttribute("bw" .. id)
-        for i = 1, owner:GetAttribute("max") do
-            local e = owner:GetFrameRef("e" .. slot .. "_" .. i)
-            if i <= n then
-                local key = id .. "_" .. i
-                e:SetScale(k)   -- (this button's own item size)
-                if bw then
-                    e:SetWidth(bw)
-                    e:SetHeight(bw)
-                end
-                e:ClearAllPoints()
-                e:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", owner:GetAttribute("ex" .. key), owner:GetAttribute("ey" .. key))
-                local t = owner:GetAttribute("t" .. key)
-                -- (u: always used, also on Set only: a lure, which is never the button's item)
-                if (setOnly and not owner:GetAttribute("u" .. key)) or t == "" then t = nil end
-                e:SetAttribute("type", t)
-                e:SetAttribute("item", t == "item" and owner:GetAttribute("v" .. key) or nil)
-                e:SetAttribute("spell", t == "spell" and owner:GetAttribute("v" .. key) or nil)
-                -- (Blessings: right-click casts the Greater one; Seals: Judgement)
-                e:SetAttribute("spell2", t == "spell" and owner:GetAttribute("g" .. key) or nil)
-                e:SetAttribute("macrotext", t == "macro" and owner:GetAttribute("v" .. key) or nil)
-                e:Show()
-            else
-                e:Hide()
-            end
-        end
+        ]] .. FILL_SNIPPET .. [[
         f:Show()
     end
     -- the pin button at the popout's far end (its own rect counts as "over" too)
@@ -562,6 +679,11 @@ function PrepareSecure()
     hd:SetAttribute("hovermod", PopoutModifier())
     hd:SetAttribute("off", DB().noFlyout == true)
     hd:SetAttribute("max", #entries)
+    for slot in pairs(MAIN_HAND_BUTTON) do
+        hd:SetAttribute("held" .. slot, WornIn(slot))
+        hd:SetAttribute("last" .. slot, nil)   -- (the list has it first: MainHandList)
+        hd:SetAttribute("best" .. slot, (not HandLastFirst(slot)) or nil)
+    end
     local enabled = DB().noFlyout ~= true
     for _, b in ipairs(buttons) do
         local id = WrapButton(b)
@@ -584,7 +706,23 @@ function PrepareSecure()
                 for i = 1, n do copy[i] = list[i] end
                 prepared[id], cleared[id] = { m = m, list = copy, n = n, dir = dir, plan = plan }, nil
                 hd:SetAttribute("n" .. id, n)
+                local held = m.kind == "mainhand" and n < #entries and buttonEntry[m.name]
+                hd:SetAttribute("weapons" .. id, held and n + 1 or 0)
+                if held then
+                    hd:SetAttribute("gear" .. id, m.slot)
+                    hd:SetAttribute("action" .. id, ButtonSlot(b))
+                    for i = 1, n do hd:SetAttribute("wp" .. id .. "_" .. i, list[i].id) end
+                    hd:SetAttribute("wp" .. id .. "_" .. (n + 1), held.id)
+                end
                 hd:SetAttribute("mode" .. id, PopoutClick(m))   -- (per button)
+                -- (cur / first: what was clicked last and before that, in combat; out of
+                -- it the list is in that order already, see PutLastFirst)
+                local last = m.kind ~= "mainhand" and HasOrder(m) and LastFirst(m)
+                hd:SetAttribute("cat" .. id, last and m.key or nil)
+                if last then
+                    hd:SetAttribute("cur" .. m.key, nil)
+                    hd:SetAttribute("first" .. m.key, nil)
+                end
                 hd:SetAttribute("w" .. id, plan.w)
                 hd:SetAttribute("h" .. id, plan.h)
                 hd:SetAttribute("pt" .. id, plan.pt)
@@ -632,7 +770,30 @@ function PrepareSecure()
             end
         end
     end
+    FillOpen()
     PerfStep("popout data")
+end
+
+-- Popouts that are open get the new items too (a pinned one after a pick), so
+-- what an icon shows is what a click on it uses.
+FILL_OPEN = [[
+    local owner = self
+    local id, slot = self:GetAttribute("filling"), self:GetAttribute("fillslot")
+    local f = self:GetFrameRef("flyout" .. slot)
+]] .. FILL_SNIPPET
+
+function FillOpen()
+    if not SecureHandlerExecute then return end
+    for _, f in ipairs(FLYOUTS) do
+        local id = f:IsShown() and f:GetAttribute("open")
+        if id and prepared[id] then
+            secureHeader:SetAttribute("filling", id)
+            secureHeader:SetAttribute("fillslot", f.slot)
+            pcall(SecureHandlerExecute, secureHeader, FILL_OPEN)
+            secureHeader:SetAttribute("filling", nil)
+            SafeOpen(wrappedList[id], true, f)
+        end
+    end
 end
 
 -- Draws the popout the snippet has just opened over button (our code may do
@@ -682,41 +843,72 @@ function ShowSchool(e, id)
     e.school:Show()
 end
 
+-- Draws item e as weapon id (Main Hand / Ranged Weapon), one not held.
+function DrawWeapon(e, m, id)
+    e.itemID, e.pick, e.loc = id, id, lastLocs[id]
+    e.tip = "Click to wield it"
+    e.icon:SetTexture(IconFor({ item = id }))
+    e.unequipped = true
+    pcall(e.icon.SetDesaturated, e.icon, true)
+    ShowSchool(e, m.slot == 18 and id or nil)
+end
+
+-- Open Main Hand / Ranged Weapon popouts after a swap: SWAP_SNIPPET has put the
+-- weapon held before first.
+function RedrawSwaps()
+    for _, f in ipairs(FLYOUTS) do
+        local m = f:IsShown() and f.macro
+        if m and m.kind == "mainhand" then
+            for _, e in ipairs(f.entries) do
+                local id = e:IsShown() and e:GetAttribute("weapon")
+                if id and id ~= e.itemID then
+                    DrawWeapon(e, m, id)
+                    if GameTooltip:IsOwned(e) then e:GetScript("OnEnter")(e) end
+                end
+            end
+        end
+    end
+end
+
 function OpenFlyoutItems(f, p, list, m, chosen)
     -- the bar art behind the items scales with them (only out of combat: it is
     -- anchored to the secure popout; in combat it keeps the size it last had)
     if not InCombatLockdown() then StyleFlyout(f) end
     for i = 1, p.n do
         local e = f.entries[i]
-        local isSpell = m.kind == "spells" or list[i].spell == true   -- the Hearth/Teleport button has both
+        local it = list[e:GetAttribute("index") or i] or list[i]
+        local isSpell = m.kind == "spells" or it.spell == true   -- the Hearth/Teleport button has both
         e.kind = isSpell and "spell" or "item"
-        e.itemID = list[i].id
-        e.pick = list[i].pick or list[i].id
-        e.loc = (not isSpell) and lastLocs[list[i].id] or nil
-        e.unlock = list[i].unlock
-        e.macroText = list[i].macro   -- (Fishing: the macro puts the pole on, PostClick doesn't)
-        e.noPick = list[i].noPick     -- (a lure: used, never the button's item)
-        e.lure = list[i].noPick and list[i].macro ~= nil
-        e.tip = list[i].tip
-        e.greater = (isSpell and (m.greater or m.rightSpell)) and RightSpell(m, list[i].pick or SpellName(list[i].id)) or nil
-        e.label = list[i].name   -- (icons buttons: no item or spell behind it)
-        if list[i].texture or list[i].atlas then
-            local okAtlas = list[i].atlas and pcall(e.icon.SetAtlas, e.icon, list[i].atlas)
-            if not okAtlas then e.icon:SetTexture(list[i].texture) end
+        e.itemID = it.id
+        e.pick = it.pick or it.id
+        e.loc = (not isSpell) and lastLocs[it.id] or nil
+        e.unlock = it.unlock
+        e.macroText = it.macro   -- (Fishing: the macro puts the pole on, PostClick doesn't)
+        e.noPick = it.noPick     -- (a lure: used, never the button's item)
+        e.lure = it.noPick and it.macro ~= nil
+        e.tip = it.tip
+        e.greater = (isSpell and (m.greater or m.rightSpell)) and RightSpell(m, it.pick or SpellName(it.id)) or nil
+        e.label = it.name   -- (icons buttons: no item or spell behind it)
+        if it.texture or it.atlas then
+            local okAtlas = it.atlas and pcall(e.icon.SetAtlas, e.icon, it.atlas)
+            if not okAtlas then e.icon:SetTexture(it.texture) end
             e.unequipped = false
             pcall(e.icon.SetDesaturated, e.icon, false)
             e.count:SetText("")
         else
-            e.icon:SetTexture(isSpell and (list[i].icon or SpellIcon(list[i].id)) or IconFor({ item = list[i].id }))
-            e.unequipped = (not isSpell) and not list[i].starts and NeedsEquip(list[i].id)   -- grey until worn
+            e.icon:SetTexture(isSpell and (it.icon or SpellIcon(it.id)) or IconFor({ item = it.id }))
+            e.unequipped = (not isSpell) and not it.starts and NeedsEquip(it.id)   -- grey until worn
             pcall(e.icon.SetDesaturated, e.icon, e.unequipped and true or false)
-            local count = (not isSpell) and CountOf(list[i].id) or nil
+            local count = (not isSpell) and CountOf(it.id) or nil
             e.count:SetText((count and count > 1) and tostring(count) or "")
         end
-        ShowSchool(e, m.kind == "mainhand" and m.slot == 18 and list[i].id or nil)
+        ShowSchool(e, m.kind == "mainhand" and m.slot == 18 and it.id or nil)
         -- highlighted border: the one in use (trinkets, Weapon Swap: the one worn)
         -- (none on Raid Marker: its popout is a palette, not a choice of item)
-        e.selected = (((e.pick == chosen) and not e.noPick) or list[i].worn == true) and m.kind ~= "icons"
+        e.selected = (((e.pick == chosen) and not e.noPick) or it.worn == true) and m.kind ~= "icons"
+        -- (the snippet may have put another weapon here than the list has)
+        local weapon = m.kind == "mainhand" and e:GetAttribute("weapon")
+        if weapon and weapon ~= e.itemID then DrawWeapon(e, m, weapon) end
         StyleEntry(e)   -- (its size stays as it is in combat: see BLIZZ_ART.Size)
     end
     local pl = p.plan
@@ -1201,7 +1393,8 @@ end
 MINI_BUTTONS = { bandage = true, healthpot = true }
 
 function MiniCooldownsOn(m)
-    local own = type(DB().popMini) == "table" and DB().popMini[m.key]
+    local t, own = DB().popMini, nil
+    if type(t) == "table" then own = t[m.key] end   -- (nil, not false, without one)
     if own ~= nil then return own == true end
     return not DB().noMiniCooldowns
 end

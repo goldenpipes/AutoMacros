@@ -306,15 +306,17 @@ end
 -- Items listed in pairs where they can share a row: on the EllesmereUI page
 -- two toggles, sliders or dropdowns next to each other go side by side.
 -- An item with when = function shows only while it returns true.
+-- default = the value it starts with (a style item's comes from STYLE_DEFAULTS):
+-- DaylightUI's page shows its reset arrow while the setting differs from it.
 PAGES = {
     -- the first page is the one AutoMacros opens on (named AutoMacros in the
     -- options tree, the others under it)
     -- (stamp: built again when the companion setting is switched, see its items' when)
     { name = "General", stamp = function() return tostring(CompanionOn()) end, sections = {
         { name = "Tooltips and labels", items = {
-            { type = "toggle", label = "Clean \"No X in inventory\" tooltip",
+            { type = "toggle", label = "Clean \"No X in inventory\" tooltip", default = true,
                 get = function() return not DB().stockTooltip end, set = function(v) DB().stockTooltip = not v end },
-            { type = "toggle", label = "Hide macro names on buttons",
+            { type = "toggle", label = "Hide macro names on buttons", default = true,
                 get = function() return not DB().showNames end,
                 set = function(v) DB().showNames = not v; Refresh() end },
             { type = "color", label = "Tooltip text color", key = "tooltipColor" },
@@ -323,7 +325,7 @@ PAGES = {
             -- which of its own messages the addon prints: info (items learned, buttons
             -- turned on, macros removed; db.quiet hides them) and the "No water in
             -- inventory." line when you click an empty button (db.noEmptyMsg)
-            { type = "choice", label = "Chat messages", list = function() return UI.CHAT_CHOICES end,
+            { type = "choice", label = "Chat messages", default = "all", list = function() return UI.CHAT_CHOICES end,
                 get = function()
                     local info, empty = not DB().quiet, not DB().noEmptyMsg
                     if info and empty then return "all" end
@@ -337,20 +339,20 @@ PAGES = {
         } },
         { name = "Food and water", items = {
             -- out of food (water): the Food / Water button uses a Food & Drink item
-            { type = "choice", label = "Out of food or water", list = function() return UI.FALLBACK_CHOICES end,
+            { type = "choice", label = "Out of food or water", default = "combo", list = function() return UI.FALLBACK_CHOICES end,
                 get = function() return DB().noComboFallback and "empty" or "combo" end,
                 set = function(v) DB().noComboFallback = (v == "empty") or nil; Refresh() end },
         } },
         -- (only where there is a pet journal: Companion.lua)
         { name = "Companion", when = CompanionsHere, items = {
-            { type = "toggle", label = "Keep a companion out (this character)",
+            { type = "toggle", label = "Keep a companion out (this character)", default = false,
                 get = function() return CompanionOn() end,
                 set = function(v) SetCompanion("on", v or nil); UI.LayoutChanged() end },
-            { type = "choice", label = "Which one", when = CompanionOn,
+            { type = "choice", label = "Which one", default = "favorite", when = CompanionOn,
                 list = function() return COMPANION_MODES end,
                 get = function() return CompanionSettings().mode or "favorite" end,
                 set = function(v) SetCompanion("mode", v) end },
-            { type = "toggle", label = "Also in dungeons and raids", when = CompanionOn,
+            { type = "toggle", label = "Also in dungeons and raids", default = false, when = CompanionOn,
                 get = function() return CompanionSettings().instances == true end,
                 set = function(v) SetCompanion("instances", v or nil) end },
         } },
@@ -359,7 +361,7 @@ PAGES = {
         } },
         { name = "Appearance", items = {
             { type = "eui", items = {
-                { type = "toggle", label = "Use EllesmereUI styling",
+                { type = "toggle", label = "Use EllesmereUI styling", default = true,
                     get = function() return Style("euiSkin") and true or false end,
                     set = function(v)
                         SetStyle("euiSkin", v)
@@ -369,7 +371,7 @@ PAGES = {
                     end },
             } },
             -- DaylightUI (its Action Bars module): popout items in its button look
-            { type = "toggle", label = "Use DaylightUI styling", when = function() return DaylightAPI() ~= nil end,
+            { type = "toggle", label = "Use DaylightUI styling", default = true, when = function() return DaylightAPI() ~= nil end,
                 get = function() return Style("duiSkin") ~= false end,
                 set = function(v)
                     SetStyle("duiSkin", v)
@@ -386,9 +388,9 @@ PAGES = {
     -- previewH: the preview strip's fixed height on Blizzard's pages (see UI.FitHeader);
     -- previewSide = "right": the preview in a column right of the settings instead
     -- (stamp: built again when the buttons change, e.g. a new one of your own,
-    -- or what one of yours holds)
+    -- or what one of yours holds; blocks: each section can grow, see UI.Restack)
     -- (a page may also have build = fn(parent, width) -> y: one that lays itself out)
-    { name = "Buttons", header = "buttons", previewH = 160, sections = UI.ButtonSections,
+    { name = "Buttons", sections = UI.ButtonSections, blocks = true,
         stamp = function() return UI.ButtonsStamp() .. "|" .. UI.CustomStamp() end },
     -- Only what applies is shown (Lewis): with the highlight off nothing else, and
     -- Pulse time only while it pulses. stamp: built again when either changes.
@@ -396,7 +398,7 @@ PAGES = {
       stamp = function() return tostring(UI.GlowOn()) .. tostring(UI.GlowPulses()) end,
       sections = {
         { name = "Highlight", items = {
-            { type = "toggle", label = "Highlight empty buttons",
+            { type = "toggle", label = "Highlight empty buttons", default = true,
                 get = function() return UI.GlowOn() end,
                 set = function(v) DB().glow = v; RefreshGlow(); UI.LayoutChanged() end },
             -- the look: texture and color, then how thick
@@ -406,7 +408,7 @@ PAGES = {
             -- solid: the border's width, inside the button; soft glow: how far it reaches in
             { type = "range", label = "Thickness", key = "glowThickness", min = 1, max = 5, step = 1, when = UI.GlowOn },
             -- then the pulse, and how long one takes
-            { type = "toggle", label = "Pulse", when = UI.GlowOn,
+            { type = "toggle", label = "Pulse", default = true, when = UI.GlowOn,
                 get = function() return UI.GlowPulses() end,
                 set = function(v) SetStyle("glowPulse", v); UI.LayoutChanged() end },
             { type = "range", label = "Pulse time", key = "glowSpeed", min = 0.2, max = 2, step = 0.1,
@@ -414,28 +416,28 @@ PAGES = {
         } },
     } },
     -- (which way each popout opens: right-click its icon on the Buttons page)
-    -- (stamp: built again when the buttons that are on change, for "Per-Button Overrides")
-    { name = "Popout", header = "flyout", previewSide = "right", stamp = function() return UI.EnabledStamp() end,
+    { name = "Popout", header = "flyout", previewSide = "right",
       sections = {
-        -- what every popout does; a button can set its own at the bottom
+        -- what every popout does; a button can have its own (Buttons page)
         { name = "Global Behavior", items = {
             -- one row: "Popout on hover [x]   Close delay <slider>"
             { type = "row", items = {
-                { type = "toggle", label = "Popout on hover",
+                { type = "toggle", label = "Popout on hover", default = true,
                     get = function() return not DB().noFlyout end,
                     set = function(v) DB().noFlyout = not v; Refresh() end },
                 { type = "range", label = "Close delay", key = "closeDelay", min = 0.1, max = 1.5, step = 0.1 },
             } },
             -- what a click on an item does: use it and/or make it the button's item
             -- (a change in combat reaches the popout when combat ends)
-            { type = "choice", label = "Clicking an item", list = function() return POPOUT_CLICKS end,
+            { type = "choice", label = "On-Click Action", default = "useset", list = function() return POPOUT_CLICKS end,
                 get = function() return PopoutClick() end,
                 set = function(v)
                     DB().popoutClick = (v ~= "useset") and v or nil
                     pcall(PrepareSecure)
+                    RefreshHeaders()
                 end },
             -- a key to hold for a popout to open on hover (none = always)
-            { type = "choice", label = "Show with", list = function() return POPOUT_MODIFIERS end,
+            { type = "choice", label = "Show with", default = "none", list = function() return POPOUT_MODIFIERS end,
                 get = function() return PopoutModifier() end,
                 set = function(v)
                     DB().popMod = (v ~= "none") and v or nil
@@ -443,11 +445,11 @@ PAGES = {
                 end },
             -- the hover on everything drawn like an action button (items, previews);
             -- Default is your action bars' own hover; its opacity applies to every mode.
-            -- A button can have its own (Per-Button Overrides).
+            -- A button can have its own (Buttons page, Per-Button Overrides).
             { type = "color", label = "Hover", key = "entryHover", alpha = true },
             -- the small icons over a button (Recently Bandaged, Cannibalize's and
             -- the healthstone's cooldown); on unless switched off
-            { type = "toggle", label = "Mini cooldowns",
+            { type = "toggle", label = "Mini cooldowns", default = true,
                 get = function() return not DB().noMiniCooldowns end,
                 set = function(v) DB().noMiniCooldowns = (not v) or nil; pcall(RefreshBandageMarks) end },
         } },
@@ -471,16 +473,13 @@ PAGES = {
                 floor = 50 },
             -- the popup's background: Blizzard's action bar art, on or off as the
             -- bar art can be in Edit Mode (EllesmereUI's look has none)
-            { type = "toggle", label = "Show background", when = UI.BlizzLook,
+            { type = "toggle", label = "Show background", default = true, when = UI.BlizzLook,
                 get = function() return Style("flyoutArt") ~= false end,
                 set = function(v) SetStyle("flyoutArt", v) end },
             -- greyed out with the bar background on: the items then use the main bar's spacing
             { type = "range", label = "Item spacing", key = "entrySpacing", min = 0, max = 10, step = 1,
                 disabled = function() return BLIZZ_ART.PopupArt() end },
         } },
-        -- one button at a time: its direction and its own "Clicking an item"
-        -- (the items are made when the page is built: the buttons that are on)
-        { name = "Per-Button Overrides", items = function() return UI.EachButtonItems() end },
     } },
 }
 
@@ -621,9 +620,252 @@ function UI.NativeCfg(item)
     return { type = "dropdown", text = item.label, values = values, order = order, getValue = get, setValue = set }
 end
 
+-- ---- the Buttons page's rows ----
+-- A category's buttons one to a row: the icon (UI.RowIcon), the switch, the name
+-- and an arrow that opens the button's overrides under the row (its drawer), with
+-- its popout hanging from the icon left of them.
+-- Open or not: UI.openKeys.
+UI.DRAWER_SIDE, UI.DRAWER_MIN = 72, 170   -- the popout's width, a drawer's least height
+
+local function DrawerTip()
+    return { "Overrides", "This button's own popout settings" }
+end
+
+-- A category's arrow for all its drawers; returns it and its refresh.
+function UI.ExpandAll(parent, entries)
+    local keys = {}
+    for _, e in ipairs(entries) do keys[#keys + 1] = e.key end
+    local function allOpen()
+        local n, open = UI.CountOpen(keys)
+        return n > 0 and open == n
+    end
+    local b = MakeExpander(parent, function() UI.ToggleDrawers(keys) end, function()
+        return { allOpen() and "Collapse all" or "Expand all", "The overrides of every button in this category" }
+    end)
+    local function update() b.SetOpen(allOpen()) end
+    update()
+    return b, update
+end
+
+-- one button's drawer on Blizzard's page, made when it is first opened
+local function MakeDrawer(box, e, w)
+    local d = CreateFrame("Frame", nil, box)
+    local bg = d:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.25)
+    d:SetWidth(w)
+    local list = CreateFrame("Frame", nil, d)
+    list:SetPoint("TOPLEFT", d, "TOPLEFT", UI.DRAWER_SIDE + 4, -10)
+    list:SetWidth(w - UI.DRAWER_SIDE - 4)
+    list.amNarrow, list.amCtl = true, 186
+    local h = math.max(UI.DRAWER_MIN, -BuildPage(list, { items = UI.OwnItems(e.key) }, -22, 0, false))
+    list:SetHeight(h)
+    d.list, d.amH = list, h + 14
+    d:SetHeight(d.amH)
+    return d
+end
+
+-- On Blizzard's page. box.Layout places the rows and the open drawers, and is
+-- run again by the page's refresh; box.amH = its height.
+function UI.BuildButtonRows(parent, item, x, y, pw, refreshers)
+    local box = CreateFrame("Frame", nil, parent)
+    box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
+    box:SetWidth(pw)
+    local cells, drawers = {}, {}
+    for i, e in ipairs(item.entries) do
+        local c = CreateFrame("Frame", nil, box)
+        c:SetSize(pw - x - 10, ROW - 2)
+        c.icon = UI.RowIcon("b", e.key, c)
+        c.icon.at = { "LEFT", c, "LEFT", 0, 0 }
+        -- (your own buttons and the Buffs button have their switch above)
+        local plain = e.custom or e.oneBuff
+        local toggle = not plain and MakeToggle(c, UI.ROW_ICON + 14, -9,
+            function() return Enabled(e) end, function(v) UI.SetEnabled(e, v) end)
+        MakeLabel(c, UI.Name(e), UI.ROW_ICON + (plain and 12 or 42), -11, 300)
+        c.arrow = MakeExpander(c, function() UI.ToggleDrawers({ e.key }) end, DrawerTip)
+        c.arrow:SetPoint("RIGHT", c, "RIGHT", 0, 0)
+        c.refresh = function()
+            if toggle then toggle.refresh() end
+            c.icon.Refresh()
+            c.arrow.SetOpen(UI.openKeys[e.key])
+        end
+        cells[i] = c
+    end
+    local note
+    if item.note then
+        note = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        note:SetWidth(pw - x - 20)
+        note:SetJustifyH("LEFT")
+        note:SetText(Loc(item.note))
+    end
+    function box.Layout()
+        local at = 0
+        for i, c in ipairs(cells) do
+            local e, d = item.entries[i], drawers[i]
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", box, "TOPLEFT", x, -at)
+            at = at + ROW - 2
+            if UI.openKeys[e.key] then
+                if not d then
+                    local ok, made = pcall(MakeDrawer, box, e, pw - 10)
+                    if ok then d = made else Fail("options page", made) end
+                    drawers[i] = d
+                end
+                if d then
+                    d:ClearAllPoints()
+                    d:SetPoint("TOPLEFT", box, "TOPLEFT", 5, -at)
+                    d:Show()
+                    d.list.amRefresh()
+                    UI.Hang(c.icon, d, d.amH - 8)
+                    at = at + d.amH + 6
+                end
+            elseif d then
+                d:Hide()
+            end
+        end
+        if note then
+            note:ClearAllPoints()
+            note:SetPoint("TOPLEFT", box, "TOPLEFT", x, -at - 4)
+            at = at + 30
+        end
+        box.amH = math.max(1, at)
+        box:SetHeight(box.amH)
+    end
+    local function refresh()
+        for _, c in ipairs(cells) do c.refresh() end
+        box.Layout()
+    end
+    refresh()
+    refreshers[#refreshers + 1] = refresh
+    return box
+end
+
+-- On EllesmereUI's page, in its own rows (half wide, as its lone switches): the
+-- icon in the margin left of the name, the arrow left of the switch. The page is
+-- built again when a drawer opens or closes (UI.ToggleDrawers). Returns the
+-- height, or nil where its rows can't be made.
+function UI.BuildEUIButtonRows(parent, item, y, pw, tx, Native, refreshers)
+    local top = y
+    local ix = tx - UI.ROW_ICON - 6
+    for i, e in ipairs(item.entries) do
+        local h, row = Native("DualRow", y, { type = "toggle", text = Loc(UI.Name(e)),
+            getValue = function() return Enabled(e) end,
+            setValue = function(v) UI.SetEnabled(e, v) end }, { type = "spacer" })
+        if not h then
+            if i == 1 then return nil end
+            break
+        end
+        local region = type(row) == "table" and row._leftRegion or nil
+        local on = region or parent
+        local b = MakeExpander(on, function() UI.ToggleDrawers({ e.key }) end, DrawerTip)
+        b:SetFrameLevel((on:GetFrameLevel() or 1) + 5)
+        if region and region._control then
+            b:SetPoint("RIGHT", region._control, "LEFT", -12, 0)
+        elseif region then
+            b:SetPoint("RIGHT", region, "RIGHT", -70, 0)
+        else
+            b:SetPoint("RIGHT", parent, "TOPLEFT", pw / 2 - 80, y - h / 2)
+        end
+        b.SetOpen(UI.openKeys[e.key])
+        local icon
+        if not EllesmereUI._prebuilding then
+            icon = UI.RowIcon("e", e.key, parent)
+            icon.at = { "LEFT", parent, "TOPLEFT", ix, y - h / 2 }
+            icon.Refresh()
+            refreshers[#refreshers + 1] = icon.Refresh
+        end
+        y = y - h
+        if icon and UI.openKeys[e.key] then
+            -- (its rows keep a margin of their own, which is where the popout hangs)
+            local list = CreateFrame("Frame", nil, parent)
+            list:SetPoint("TOPLEFT", parent, "TOPLEFT", UI.DRAWER_SIDE + 10, y)
+            list:SetSize(pw - UI.DRAWER_SIDE - 10, 10)
+            local ok, bottom = pcall(BuildPage, list, { items = UI.OwnItems(e.key) }, 20, 0, true)
+            if not ok then
+                Fail("EllesmereUI page", bottom)
+                bottom = 0
+            end
+            local dh = math.max(UI.DRAWER_MIN, -bottom)
+            list:SetHeight(dh)
+            refreshers[#refreshers + 1] = function() if list.amRefresh then list.amRefresh() end end
+            UI.Hang(icon, list, dh - 4)
+            y = y - dh - 10
+        end
+    end
+    if item.note then
+        local note = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        note:SetPoint("TOPLEFT", parent, "TOPLEFT", tx, y - 4)
+        note:SetWidth(pw - 2 * tx)
+        note:SetJustifyH("LEFT")
+        note:SetText(Loc(item.note))
+        y = y - 30
+    end
+    return top - y
+end
+
+-- ---- resetting one setting ----
+
+-- is this setting away from its default? (nil: it has none to go back to)
+function UI.IsChanged(item)
+    if item.type == "row" then
+        for _, sub in ipairs(item.items) do
+            if UI.IsChanged(sub) then return true end
+        end
+        return false
+    end
+    if item.type == "color" then return UI.ColorChanged(item.key) end
+    if item.isSet and item.reset then return item.isSet() end
+    if item.default ~= nil and item.get and item.set then return item.get() ~= item.default end
+    if item.key and not item.get then
+        local v, d = Style(item.key), StyleDefault(item.key)
+        if type(v) == "number" and type(d) == "number" then return math.abs(v - d) > 0.0001 end
+        return v ~= d
+    end
+    return nil
+end
+
+function UI.ResetItem(item)
+    if item.type == "row" then
+        for _, sub in ipairs(item.items) do
+            if UI.IsChanged(sub) then UI.ResetItem(sub) end
+        end
+    elseif item.type == "color" then UI.ColorReset(item.key)
+    elseif item.isSet and item.reset then item.reset()
+    elseif item.default ~= nil and item.set then item.set(item.default)
+    elseif item.key then SetStyle(item.key, nil) end
+    RefreshOptions()
+end
+
+-- On Blizzard's page: the arrow at the end of a setting's row (x, y), shown
+-- while it is away from its default.
+UI.RESETTABLE = { toggle = true, range = true, choice = true, color = true, row = true, multi = true }
+function UI.ResetArrow(parent, x, y, item, refreshers)
+    if not UI.RESETTABLE[item.type] or UI.IsChanged(item) == nil then return end
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(16, 16)
+    b:SetPoint("LEFT", parent, "TOPLEFT", x, y - 8)
+    b:SetNormalTexture("Interface\\Buttons\\UI-RefreshButton")
+    b:SetAlpha(0.7)
+    b:SetScript("OnEnter", function(self)
+        self:SetAlpha(1)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(Loc("Reset"), 1, 1, 1)
+        GameTooltip:AddLine(Loc("Put this back to its default."))
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function(self) self:SetAlpha(0.7); GameTooltip:Hide() end)
+    b:SetScript("OnClick", function()
+        GameTooltip:Hide()
+        UI.ResetItem(item)
+    end)
+    local function update() b:SetShown(UI.IsChanged(item) and true or false) end
+    update()
+    refreshers[#refreshers + 1] = update
+end
+
 -- Builds one section into parent, starting at y0 (negative = down), and returns
 -- the y below its last row. native: parent is an EllesmereUI page, so its own
--- widgets are used (any that fail fall back to ours).
+-- widgets are used (any that fail fall back to ours). No group.name: no heading.
 function BuildPage(parent, group, x0, y0, native)
     local y = y0
     parent.amRefreshers = parent.amRefreshers or {}
@@ -636,21 +878,23 @@ function BuildPage(parent, group, x0, y0, native)
         if ok and f then return (type(h) == "number") and h or 50, f end
         return nil
     end
-    local headerH = Native("SectionHeader", group.name:upper(), y)
+    local headerH, header
+    if group.name then headerH, header = Native("SectionHeader", group.name:upper(), y) end
     if headerH then
         y = y - headerH
-    else
+    elseif group.name then
         -- as a subsection heading on Blizzard's options pages: large white text
         local title = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
         title:SetPoint("TOPLEFT", parent, "TOPLEFT", x0, y - 10)
         title:SetText(Loc(group.name))
         y = y - 40
+        header = nil
     end
     local items = {}
     -- (items may be a function: a list made when the page is built)
     local groupItems = type(group.items) == "function" and group.items() or group.items
     for _, item in ipairs(groupItems) do
-        if item.when and not item.when() then
+        if (item.when and not item.when()) or (item.euiOnly and not W) then
             -- not shown with the current look
         elseif item.type == "eui" or (item.type == "row" and W) then
             -- (EllesmereUI's page pairs a row's items by itself)
@@ -666,12 +910,25 @@ function BuildPage(parent, group, x0, y0, native)
     -- (a narrow page, beside a preview column, sets parent.amNarrow: controls
     -- start sooner and the wide rows are more compact)
     local lx = native and x0 or x0 + 30
-    local ctlX = native and x0 + 190 or x0 + (parent.amNarrow and 170 or 240)
+    local ctlX = native and x0 + 190 or parent.amCtl or x0 + (parent.amNarrow and 170 or 240)
     -- notes and lists line up with the labels: on EllesmereUI's page its rows
     -- sit CONTENT_PAD (45) in and their labels 20 further
     local pw = (parent:GetWidth() or 0) > 0 and parent:GetWidth() or UI.CONTENT_W
     local tx = native and (tonumber(EllesmereUI and EllesmereUI.CONTENT_PAD) or 45) + 20 or lx
     local tw = pw - tx - (native and tx or 20)
+    -- the buttons of this section: an arrow by its heading opens or closes all their drawers
+    for _, item in ipairs(items) do
+        if item.type == "buttonrows" and group.name then
+            local ex, update = UI.ExpandAll(parent, item.entries)
+            if header then
+                ex:SetFrameLevel(header:GetFrameLevel() + 5)
+                ex:SetPoint("RIGHT", header, "RIGHT", -tx, 0)
+            else
+                ex:SetPoint("TOPRIGHT", parent, "TOPLEFT", pw - 10, y0 - 8)
+            end
+            refreshers[#refreshers + 1] = update
+        end
+    end
 
     -- one item on a row of its own; returns the row's height
     local function BuildItem(item)
@@ -790,50 +1047,14 @@ function BuildPage(parent, group, x0, y0, native)
             else
                 rowH = y - UI.BuildCustomRows(parent, w, lx, y, refreshers)
             end
-        elseif item.type == "buttongrid" then
-            -- checkboxes in a grid: UI.GRID_COLS to a row on Blizzard's page,
-            -- three on EllesmereUI's (its TripleRow)
-            local cols = W and 3 or UI.GRID_COLS
-            local pw = (parent:GetWidth() or 0) > 0 and parent:GetWidth() or UI.CONTENT_W
-            local colW = math.floor((pw - lx - 10) / cols)
-            local h = 0
-            for i = 1, #item.entries, cols do
-                local th
-                if W then
-                    local cfgs = {}
-                    for j = 0, 2 do
-                        local e = item.entries[i + j]
-                        if e then
-                            cfgs[j + 1] = { type = "toggle", text = UI.Name(e) .. (e.custom and " (custom)" or ""),
-                                getValue = function() return Enabled(e) end,
-                                setValue = function(v) UI.SetEnabled(e, v) end }
-                        end
-                    end
-                    th = Native("TripleRow", y - h, cfgs[1], cfgs[2], cfgs[3], { 0.34, 0.33 })
-                end
-                if not th then
-                    for j = 0, cols - 1 do
-                        local e = item.entries[i + j]
-                        if e then
-                            local x = lx + j * colW
-                            refreshers[#refreshers + 1] = MakeToggle(parent, x, y - h,
-                                function() return Enabled(e) end, function(v) UI.SetEnabled(e, v) end).refresh
-                            local fs = MakeLabel(parent, "", x + 26, y - h - 2, colW - 30)
-                            -- "(3)" while it is off and you carry or can make some (as the green number on its icon)
-                            local function label()
-                                local n = UI.CouldUse(e)
-                                fs:SetText(Loc(UI.Name(e) .. (e.custom and " (custom)" or ""))
-                                    .. (n > 0 and (" " .. UI.HAVE_COLOR .. "(" .. n .. ")|r") or ""))
-                            end
-                            label()
-                            refreshers[#refreshers + 1] = label
-                        end
-                    end
-                    th = ROW
-                end
-                h = h + th
+        elseif item.type == "buttonrows" then
+            -- a section's buttons, each with a drawer for its overrides
+            rowH = W and UI.BuildEUIButtonRows(parent, item, y, pw, tx, Native, refreshers)
+            if not rowH then
+                local box = UI.BuildButtonRows(parent, item, lx, y, pw, refreshers)
+                parent.amGrow = { top = -y, box = box }
+                rowH = box.amH
             end
-            rowH = h
         elseif item.type == "togglegrid" then
             -- plain on/off settings in the same grid (item.toggles: { label, get, set })
             local cols = W and 3 or UI.GRID_COLS
@@ -869,6 +1090,8 @@ function BuildPage(parent, group, x0, y0, native)
             end
             rowH = h
         end
+        -- (Blizzard's page: an arrow at the end of a changed setting's row resets it)
+        if not W then UI.ResetArrow(parent, ctlX + RowLayout(parent).fullW + 68, y, item, refreshers) end
         return rowH or ROW
     end
 
@@ -912,12 +1135,39 @@ end
 -- then the settings, built from Blizzard's widgets. /amac options opens it (or
 -- EllesmereUI's page while that is installed).
 UI.CONTENT_W = 560
-UI.GRID_COLS = 4   -- checkboxes to a row on the Buttons page
+UI.GRID_COLS = 4   -- checkboxes to a row in a grid of plain switches
 UI.SIDE_W, UI.LEFT_W = 120, 480   -- a page with its preview in a right-hand column
 UI.panels = {}   -- per tab: { frame, host (preview strip), scroll, content, built }
 
-function UI.ShowPanel(i)
+-- Puts a page's sections (blocks) under each other again: their buttons' drawers
+-- open and close (amGrow: the part of a block that changes height, see
+-- UI.BuildButtonRows), and nothing has to be built again for it.
+function UI.Restack(pn)
+    local y = 0
+    for _, b in ipairs(pn.blocks) do
+        local g = b.amGrow
+        local h = g and (g.top + g.box.amH) or b.amH
+        b:SetHeight(h)
+        b:SetPoint("TOPLEFT", pn.content, "TOPLEFT", 0, -y)
+        y = y + h + 10
+    end
+    if y == pn.stackH then return end
+    pn.stackH = y
+    pn.content:SetHeight(math.max(1, y))
+    UI.FitScroll(pn)
+    if C_Timer and C_Timer.After then   -- (the scroll range follows a frame later)
+        C_Timer.After(0, function()
+            local range = pn.scroll:GetVerticalScrollRange() or 0
+            if (pn.scroll:GetVerticalScroll() or 0) > range then pn.scroll:SetVerticalScroll(range) end
+            UI.FitScroll(pn)
+        end)
+    end
+end
+
+-- keep: built again while you look at it, so it stays scrolled where it was
+function UI.ShowPanel(i, keep)
     local pn, page = UI.panels[i], PAGES[i]
+    local at = keep and pn.scroll:GetVerticalScroll() or 0
     if pn.content.amNarrow then   -- a side column: as tall as the page
         pn.host.fixedH = math.max(100, pn.host:GetHeight() or 0)
     end
@@ -930,7 +1180,7 @@ function UI.ShowPanel(i)
         content:SetSize(pn.width, 10)
         content.amNarrow = pn.content.amNarrow
         pn.scroll:SetScrollChild(content)
-        pn.content, pn.built = content, false
+        pn.content, pn.built, pn.stackH = content, false, nil
     end
     if not pn.built then
         pn.built, pn.stamp = true, stamp
@@ -939,16 +1189,38 @@ function UI.ShowPanel(i)
             local ok, h = pcall(page.build, pn.content, pn.width)
             if ok then y = h else Fail(page.name .. " page", h) end
         end
-        for _, section in ipairs(UI.PageSections(page)) do
-            y = BuildPage(pn.content, section, 0, y, false) - 10
+        if page.blocks then
+            pn.blocks = {}
+            for _, section in ipairs(UI.PageSections(page)) do
+                local b = CreateFrame("Frame", nil, pn.content)
+                b:SetSize(pn.width, 10)
+                b.amH = -BuildPage(b, section, 0, 0, false)
+                pn.blocks[#pn.blocks + 1] = b
+            end
+            pn.content.amRefresh = function()
+                for _, b in ipairs(pn.blocks) do b.amRefresh() end
+                UI.Restack(pn)
+            end
+            UI.Restack(pn)
+        else
+            for _, section in ipairs(UI.PageSections(page)) do
+                y = BuildPage(pn.content, section, 0, y, false) - 10
+            end
+            pn.content:SetHeight(math.max(1, -y))
         end
-        pn.content:SetHeight(math.max(1, -y))
     end
-    pn.scroll:SetVerticalScroll(0)
+    pn.scroll:SetVerticalScroll(at)
     if pn.content.amRefresh then pn.content.amRefresh() end
     -- the scroll bar only if needed, once the page has its size
     UI.FitScroll(pn)
-    if C_Timer and C_Timer.After then C_Timer.After(0, function() UI.FitScroll(pn) end) end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            UI.FitScroll(pn)
+            if at > 0 then
+                pn.scroll:SetVerticalScroll(math.min(at, pn.scroll:GetVerticalScrollRange() or 0))
+            end
+        end)
+    end
 end
 
 -- a scrolling area under host, or left of it with side: Blizzard's scroll
@@ -1060,7 +1332,7 @@ function UI.RefreshPanels()
         if pn.frame:IsVisible() then
             local page = PAGES[i]
             if pn.built and page and page.stamp and page.stamp() ~= pn.stamp then
-                UI.ShowPanel(i)
+                UI.ShowPanel(i, true)
             elseif pn.content.amRefresh then
                 pn.content.amRefresh()
             end
@@ -1084,6 +1356,7 @@ end
 -- after every update (bags changed, items sorted): the "in bags" counts on
 -- whichever of our pages is open (both only touch what is on screen)
 report.afterUpdate = function()
+    for _, kept in pairs(UI.counts) do wipe(kept) end
     UI.RefreshPanels()
     RefreshHeaders()
     if UI.RefreshWelcome then pcall(UI.RefreshWelcome) end   -- (the welcome window, if open)

@@ -70,7 +70,7 @@ function UI.CategoryIcon(e)
         return IconFor({ item = first.id })
     end
     if e.special == "scroll" then return SpellIcon(SCROLL_SPELL) end
-    if e.kind == "spells" and e.spells then return SpellIcon(e.spells[1]) end
+    if (e.kind == "spells" or e.autoSpells) and e.spells and e.spells[1] then return SpellIcon(e.spells[1]) end
     return IconFor(e.placeholder)
 end
 
@@ -85,17 +85,28 @@ function UI.SetEnabled(e, on)
         toDelete[e.key] = e   -- its macro goes on the next update
         if InCombatLockdown() then Note(e.title .. ": macro will be deleted when combat ends") end
     end
-    Refresh()
-    RefreshHeaders()
-    RefreshOptions()
+    Refresh()   -- (our pages and the previews too: report.afterUpdate)
+    RefreshEUIPage()
 end
 
 -- How many different things a button that is off could use (0 when it is on):
 -- the settings show it as "N available", so you know it is worth turning on.
 function UI.CouldUse(e)
     if Enabled(e) or not report.have then return 0 end
-    local ok, n = pcall(UI.Available, e, report.have)
-    return ok and n or 0
+    return UI.Counted("could", UI.Available, e)
+end
+
+-- count(e, bags), kept until the next update (report.afterUpdate empties it)
+UI.counts = { could = {}, stocked = {} }
+function UI.Counted(kind, count, e)
+    local kept = UI.counts[kind]
+    local n = kept[e]
+    if not n then
+        local ok, found = pcall(count, e, report.have)
+        n = ok and found or 0
+        kept[e] = n
+    end
+    return n
 end
 
 -- The things counted, and where they come from (the second result): bags =
@@ -276,9 +287,8 @@ UI.HAVE_COLOR = "|cff40ff40"   -- the "in bags" note
 -- on screen (as the spellbook marks spells missing from your bars)
 function UI.NotOnBars(e)
     if not report.have then return false end
-    local ok, n = pcall(Stocked, e, report.have)
-    if not ok or n == 0 then return false end
-    return ((report.onBar or {})[e.name] or 0) == 0
+    if ((report.onBar or {})[e.name] or 0) > 0 then return false end
+    return UI.Counted("stocked", Stocked, e) > 0
 end
 
 -- The spellbook's "not on your action bars" glow on settings icon b: its
@@ -369,7 +379,7 @@ UI.BUTTON_GROUPS = {
     { name = "Utility", keys = { "travel", "questitem", "explosives", "professions", "tracking", "utility",
         "openable", "fishing", "camping", "offhand", "companion", "mount" } },
     { name = "Gear", keys = { "trinket1", "trinket2", "weaponswap", "mainhand", "ranged" } },
-    { name = "Class", keys = { "portals", "comprehend", "pets", "aspects", "blessings", "seals" } },
+    { name = "Class", keys = { "portals", "comprehend", "pets", "aspects", "blessings", "seals", "shields" } },
     { name = "Group", keys = { "marker" } },
 }
 
@@ -406,15 +416,25 @@ end
 
 -- a part on or off for this character's Buffs button; saved as true or false
 -- (the rest keep following the class's defaults, see BuffParts)
+-- (on nil: back to the default)
 function UI.SetBuffPart(part, on)
     local db = DB()
     if type(db.buffStats) ~= "table" then db.buffStats = {} end
     local mine = db.buffStats[CharKey()]
     if type(mine) ~= "table" then mine = {}; db.buffStats[CharKey()] = mine end
-    mine[part] = on and true or false
+    if on ~= nil then on = on and true or false end
+    mine[part] = on
     Refresh()
-    RefreshHeaders()
     RefreshEUIPage()
+end
+
+-- is this part (nil: any of them) away from the class's default?
+function UI.BuffPartChanged(part)
+    local now, was = BuffParts(), BuffParts(true)
+    for _, p in ipairs(BUFF_PARTS) do
+        if (not part or p == part) and now[p] ~= was[p] then return true end
+    end
+    return false
 end
 
 UI.PART_NAMES = { agility = "Agility", intellect = "Intellect", spirit = "Spirit", stamina = "Stamina",
@@ -439,7 +459,7 @@ function UI.BuffChoiceItems()
     local items = {
         -- (half while it is alone: on EllesmereUI's page its switch then sits in a
         -- half-width row, by its label; while on, the Buff types dropdown shares its row)
-        { type = "toggle", label = "Combine class-related buffs into one button", half = not OneBuff(),
+        { type = "toggle", label = "Combine class-related buffs into one button", half = not OneBuff(), default = false,
           get = function() return OneBuff() end, set = function(v) UI.SetOneBuff(v) end },
     }
     if OneBuff() then
@@ -451,30 +471,35 @@ function UI.BuffChoiceItems()
             end,
             isOn = function(part) return BuffParts()[part] == true end,
             set = function(part, on) UI.SetBuffPart(part, on) end,
+            isSet = function() return UI.BuffPartChanged() end,
+            reset = function() for _, part in ipairs(BUFF_PARTS) do UI.SetBuffPart(part, nil) end end,
             summary = UI.BuffSummary }
     end
     return items
 end
 
--- The Buttons tab: one section per group, each a grid of checkboxes in
--- alphabetical order of the names shown.
+UI.ROWS_NOTE = "Drag an icon onto an action bar to place it. Click it to turn the button on or off, right-click it to"
+    .. " change which way its popout opens. The arrow opens the button's own settings. A glowing icon has items but"
+    .. " isn't on any of your bars yet."
+
+-- The Buttons tab: one section per group, its buttons one to a row in
+-- alphabetical order of the names shown (UI.BuildButtonRows).
 function UI.ButtonSections()
     local byKey, placed = {}, {}
     for _, e in ipairs(UI.AvailableButtons()) do byKey[e.key] = e end
-    local sections = {}
+    local sections = { { items = { { type = "text", height = 44, text = function() return UI.ROWS_NOTE end } } } }
     local function add(name, list)
         table.sort(list, function(a, b)
             return tostring(Loc(UI.Name(a))):lower() < tostring(Loc(UI.Name(b))):lower()
         end)
-        if #list > 0 then sections[#sections + 1] = { name = name, items = { { type = "buttongrid", entries = list } } } end
+        if #list > 0 then sections[#sections + 1] = { name = name, items = { { type = "buttonrows", entries = list } } } end
     end
     for _, g in ipairs(UI.BUTTON_GROUPS) do
         local list = {}
         for _, key in ipairs(g.keys) do
             local e = byKey[key]
             if e and not e.custom then
-                -- (the Buffs button's switch is up by the combine toggle instead)
-                if not e.oneBuff then list[#list + 1] = e end
+                list[#list + 1] = e
                 placed[key] = true
             end
         end
@@ -483,9 +508,8 @@ function UI.ButtonSections()
         if g.buffs and sections[#sections] and sections[#sections].name == g.name then
             local items = sections[#sections].items
             for i, item in ipairs(UI.BuffChoiceItems()) do table.insert(items, i, item) end
-            -- and last, what Other Buffs (and the Other buff type) takes
-            items[#items + 1] = { type = "text", height = 30, text = function()
-                return "Other: buffs that fit none of the above, such as attack power, regeneration or crit." end }
+            -- and under the buttons, what Other Buffs (and the Other buff type) takes
+            items[#items].note = "Other: buffs that fit none of the above, such as attack power, regeneration or crit."
         end
     end
     local custom, other = {}, {}
@@ -495,9 +519,9 @@ function UI.ButtonSections()
     end
     add("Other", other)
     -- your own buttons last, one editable row each (Custom.lua)
-    if #custom > 0 then
-        sections[#sections + 1] = { name = "Custom", items = { { type = "customrows" } } }
-    end
+    local items = { { type = "customrows" } }
+    if #custom > 0 then items[2] = { type = "buttonrows", entries = custom } end
+    sections[#sections + 1] = { name = "Custom", items = items }
     return sections
 end
 
@@ -519,27 +543,74 @@ end
 
 UI.DIR_NAMES = { auto = "Automatic", up = "up", down = "down", left = "left", right = "right" }
 
--- ---- the Popout page's "Per-Button Overrides" section ----
--- Pick one of your buttons that are on, then set its popout's direction and
--- what clicking an item in it does (the same as right-click / Shift+right-click
--- on its icon on the Buttons page). UI.popoutKey: the button picked.
+-- ---- a button's own popout settings (Per-Button Overrides) ----
+-- UI.popoutKey: the button they are read and saved for right now (see UI.With;
+-- also the one picked where a window still has a picker).
 UI.popoutKey = nil
 
--- the button picked, or nil while it is "Example" (the default: the page's
--- demo then shows a made-up popout with the global settings)
-function UI.PopoutEntry()
-    for _, e in ipairs(UI.EnabledButtons()) do
-        if e.key == UI.popoutKey then return e end
+-- this button, or nil (asked by every row: no RebuildMacros here)
+function UI.EntryFor(key)
+    if not key then return nil end
+    local _, class = UnitClass("player")
+    for _, e in ipairs(ALL) do
+        if e.key == key and (not e.class or e.class == class) then return e end
     end
 end
 
--- which buttons are on, and which one is picked (the Popout page is built
--- again when it changes: the rows below the Button choice come and go)
-function UI.EnabledStamp()
-    local keys = {}
-    for _, e in ipairs(UI.EnabledButtons()) do keys[#keys + 1] = e.key end
-    local e = UI.PopoutEntry()
-    return table.concat(keys, ",") .. "|" .. (e and e.key or "")
+-- the button picked, or nil
+function UI.PopoutEntry()
+    return UI.EntryFor(UI.popoutKey)
+end
+
+-- Each button's overrides open under its row on the Buttons page (a drawer):
+-- button key -> open, on every settings window alike.
+UI.openKeys = {}
+
+-- how many of these buttons are there, and how many of their drawers are open
+function UI.CountOpen(keys)
+    local n, open = 0, 0
+    for _, key in ipairs(keys) do
+        if UI.EntryFor(key) then
+            n = n + 1
+            if UI.openKeys[key] then open = open + 1 end
+        end
+    end
+    return n, open
+end
+
+-- opens these buttons' drawers, or closes them once all are open
+function UI.ToggleDrawers(keys)
+    local n, open = UI.CountOpen(keys)
+    for _, key in ipairs(keys) do UI.openKeys[key] = (open < n) or nil end
+    UI.RefreshPanels()
+    RefreshEUIPage(true)   -- (its rows change; DaylightUI's window too)
+end
+
+local function Restore(was, ok, ...)
+    UI.popoutKey = was
+    if not ok then error((...), 0) end
+    return ...
+end
+
+-- fn, run with keyOf()'s button as the picked one (what an override reads and saves)
+function UI.With(keyOf, fn)
+    return function(...)
+        local was = UI.popoutKey
+        UI.popoutKey = keyOf()
+        return Restore(was, pcall(fn, ...))
+    end
+end
+
+-- button key's own popout settings, whatever button is picked
+function UI.OwnItems(key)
+    local function keyOf() return key end
+    local items = UI.With(keyOf, UI.OwnPopoutItems)()
+    for _, item in ipairs(items) do
+        for field, v in pairs(item) do
+            if type(v) == "function" then item[field] = UI.With(keyOf, v) end
+        end
+    end
+    return items
 end
 
 UI.DIR_CHOICES = {
@@ -549,104 +620,111 @@ UI.DIR_CHOICES = {
 
 -- after a change here: the popouts, the Buttons page's tabs, and this page
 function UI.PopoutChanged()
-    pcall(PrepareSecure)
-    Refresh()
-    RefreshHeaders()
-    UI.RefreshPanels()
+    if InCombatLockdown() then secureStale = true end   -- (PrepareSecure, after it)
+    Refresh()   -- (PrepareSecure, our pages and the previews too)
     RefreshEUIPage()
 end
 
-function UI.EachButtonItems()
-    if #UI.EnabledButtons() == 0 then
-        return { { type = "text", height = 30, text = function() return "Turn a button on to set its popout here." end } }
-    end
-    local items = {
-        -- "Example" first: the demo shows a made-up popout; pick a button and it
-        -- shows that button's popout, and its own settings appear below
-        { type = "choice", label = "Button",
-            list = function()
-                local list = { { key = "_example", label = "Example" } }
-                for _, e in ipairs(UI.EnabledButtons()) do list[#list + 1] = { key = e.key, label = e.title } end
-                return list
-            end,
-            get = function() local e = UI.PopoutEntry(); return e and e.key or "_example" end,
-            set = function(v)
-                UI.popoutKey = (v ~= "_example") and v or nil
-                UI.PopoutChanged()
-                RefreshEUIPage(true)   -- (its rows change)
-            end },
-    }
-    if not UI.PopoutEntry() then
-        items[#items + 1] = { type = "text", height = 30, text = function()
-            return "Pick one of your buttons to give its popout its own settings." end }
-        return items
-    end
-    for _, item in ipairs(UI.OwnPopoutItems()) do items[#items + 1] = item end
-    return items
+-- the button choice itself (the DaylightUI page uses it too)
+function UI.PickItem()
+    return { type = "choice", label = "Button",
+        list = function()
+            local list = { { key = "_none", label = "Pick a button" } }
+            for _, e in ipairs(UI.EnabledButtons()) do list[#list + 1] = { key = e.key, label = e.title } end
+            local e = UI.PopoutEntry()   -- (picked, but off)
+            if e and not Enabled(e) then list[#list + 1] = { key = e.key, label = e.title } end
+            return list
+        end,
+        get = function() local e = UI.PopoutEntry(); return e and e.key or "_none" end,
+        set = function(v)
+            UI.popoutKey = (v ~= "_none") and v or nil
+            UI.PopoutChanged()
+            RefreshEUIPage(true)   -- (its rows change)
+        end }
 end
 
--- the picked button's own popout settings (UI.EachButtonItems)
+UI.PICK_NOTE = "Pick one of your buttons to give its popout its own settings."
+
+-- One of the picked button's own settings, saved in db[dbKey][button key]:
+-- fills in item's get, set, isSet and reset. read(e) = what applies now;
+-- write(v, e) = what to save for a choice (nil: follow the default again).
+function UI.OwnSetting(item, dbKey, read, write, after)
+    after = after or UI.PopoutChanged
+    local function saveFor(e, v)
+        local db = DB()
+        if type(db[dbKey]) ~= "table" then db[dbKey] = {} end
+        db[dbKey][e.key] = v
+        after()
+    end
+    item.get = function()
+        local e = UI.PopoutEntry()
+        if e then return read(e) end
+        return item.list and item.list()[1].key or nil   -- (DaylightUI asks hidden rows too)
+    end
+    item.set = function(v)
+        local e = UI.PopoutEntry()
+        if e then saveFor(e, write(v, e)) end
+    end
+    item.isSet = function()
+        local e, t = UI.PopoutEntry(), DB()[dbKey]
+        return e ~= nil and type(t) == "table" and t[e.key] ~= nil
+    end
+    item.reset = function()
+        local e = UI.PopoutEntry()
+        if e then saveFor(e, nil) end
+    end
+    return item
+end
+
+-- what "best" is called: your own buttons keep the order you gave them
+function UI.OrderChoices()
+    local e = UI.PopoutEntry()
+    return { { key = "best", label = (e and e.custom) and "Your order" or "Best first" },
+        { key = "last", label = "Last used first" } }
+end
+
+-- the picked button's own popout settings. Each shows what
+-- applies to that button now; picking its default again drops its own choice.
 function UI.OwnPopoutItems()
+    local function picked(test)
+        return function() local e = UI.PopoutEntry(); return e ~= nil and test(e) end
+    end
     return {
-        { type = "choice", label = "Opens", list = function() return UI.DIR_CHOICES end,
-            get = function() local e = UI.PopoutEntry(); return e and POPOUT.Chosen(e) or "auto" end,
-            set = function(v)
-                local e = UI.PopoutEntry()
-                if not e then return end
-                local db = DB()
-                if type(db.popDir) ~= "table" then db.popDir = {} end
-                db.popDir[e.key] = (v ~= "auto") and v or nil
-                UI.PopoutChanged()
-            end },
-        { type = "choice", label = "Clicking an item",
-            list = function()
-                local list = { { key = "default", label = "Global" } }
-                for _, c in ipairs(POPOUT_CLICKS) do list[#list + 1] = c end
-                return list
-            end,
-            get = function() local e = UI.PopoutEntry(); return e and OwnPopoutClick(e) or "default" end,
-            set = function(v)
-                local e = UI.PopoutEntry()
-                if not e then return end
-                local db = DB()
-                if type(db.popClick) ~= "table" then db.popClick = {} end
-                db.popClick[e.key] = (v ~= "default") and v or nil
-                UI.PopoutChanged()
-            end },
+        UI.OwnSetting({ type = "choice", label = "Opens", list = function() return UI.DIR_CHOICES end },
+            "popDir", function(e) return POPOUT.Chosen(e) end,
+            function(v) return (v ~= "auto") and v or nil end),
+        -- what a click on an item in it does
+        UI.OwnSetting({ type = "choice", label = "On-Click Action", list = function() return POPOUT_CLICKS end,
+                when = picked(function(e) return not FixedClick(e) end) },
+            "popClick", function(e) return PopoutClick(e) end,
+            function(v) return (v ~= PopoutClick()) and v or nil end),
+        { type = "text", height = 30, when = picked(FixedClick),
+            text = function() return "On-Click Action: Use only. A click in this popout always acts right away." end },
+        -- which item is nearest the button
+        UI.OwnSetting({ type = "choice", label = "Popout order", list = UI.OrderChoices, when = picked(HasOrder) },
+            "popOrder", function(e) return LastFirst(e) and "last" or "best" end,
+            function(v, e) return ((v == "last") ~= (e.lastFirst == true)) and v or nil end),
         -- its own Mini cooldowns, only on the buttons that have them
-        { type = "choice", label = "Mini cooldowns",
-            when = function() local e = UI.PopoutEntry(); return e ~= nil and MINI_BUTTONS[e.key] == true end,
-            list = function()
-                return { { key = "default", label = "Global" }, { key = "on", label = "On" }, { key = "off", label = "Off" } }
+        UI.OwnSetting({ type = "toggle", label = "Mini cooldowns",
+                when = picked(function(e) return MINI_BUTTONS[e.key] == true end) },
+            "popMini", function(e) return MiniCooldownsOn(e) end,
+            function(v)
+                v = v and true or false
+                if v == (not DB().noMiniCooldowns) then return nil end
+                return v
             end,
-            get = function()
-                local e = UI.PopoutEntry()
-                local v = e and type(DB().popMini) == "table" and DB().popMini[e.key]
-                return (v == true and "on") or (v == false and "off") or "default"
-            end,
-            set = function(v)
-                local e = UI.PopoutEntry()
-                if not e then return end
-                local db = DB()
-                if type(db.popMini) ~= "table" then db.popMini = {} end
-                if v == "on" then db.popMini[e.key] = true
-                elseif v == "off" then db.popMini[e.key] = false
-                else db.popMini[e.key] = nil end
-                pcall(RefreshBandageMarks)
-            end },
+            function() pcall(RefreshBandageMarks) end),
         -- spell buttons: leave out the spells already on your bars (Seals: on)
-        { type = "toggle", label = "Leave out spells on your bars",
-            when = function() local e = UI.PopoutEntry(); return e ~= nil and e.kind == "spells" end,
-            get = function() local e = UI.PopoutEntry(); return e ~= nil and SkipOnBars(e) end,
-            set = function(v)
-                local e = UI.PopoutEntry()
-                if not e then return end
-                local db = DB()
-                if type(db.popSkipBar) ~= "table" then db.popSkipBar = {} end
-                db.popSkipBar[e.key] = v and true or false
-                Schedule("settings")
-            end },
-        -- its own hover color ("Global" = the one under Global Behavior)
+        UI.OwnSetting({ type = "toggle", label = "Leave out spells on your bars",
+                when = picked(function(e) return e.kind == "spells" end) },
+            "popSkipBar", function(e) return SkipOnBars(e) end,
+            function(v, e)
+                v = v and true or false
+                if v == (e.skipOnBars == true) then return nil end
+                return v
+            end,
+            function() Schedule("settings") end),
+        -- its own hover color ("Global" = the one on the Popout page)
         { type = "color", label = "Hover", key = "entryHover_" .. UI.PopoutEntry().key, alpha = true },
         -- (100 in the middle: half size left, double right, stops at 50)
         (function()
@@ -656,7 +734,8 @@ function UI.OwnPopoutItems()
         end)(),
         UI.OwnPopoutNumber("Item spacing", "popGap", "entrySpacing", 0, 10, 1, nil,
             function() return BLIZZ_ART.PopupArt() end),   -- (as the global one: the bar's gap with the background on)
-        { type = "button", label = "Use global size and spacing",
+        -- (euiOnly: the other windows have a reset arrow on each row)
+        { type = "button", label = "Use global size and spacing", euiOnly = true,
             action = function()
                 local e = UI.PopoutEntry()
                 if not e then return end
@@ -669,34 +748,51 @@ function UI.OwnPopoutItems()
     }
 end
 
--- a slider for one of the picked button's own popout numbers (saved in
--- db[dbKey][button key], read by PopoutSize / PopoutGap). It shows the
--- button's own value, or the global one (styleKey) until it is moved.
+-- a slider for one of the picked button's own popout numbers (read by
+-- PopoutSize / PopoutGap). It shows the button's own value, or the global one
+-- (styleKey) until it is moved.
 function UI.OwnPopoutNumber(label, dbKey, styleKey, lo, hi, step, fmt, disabled)
-    return { type = "range", label = label, min = lo, max = hi, step = step, fmt = fmt, disabled = disabled,
-        get = function()
-            local e = UI.PopoutEntry()
+    return UI.OwnSetting({ type = "range", label = label, min = lo, max = hi, step = step, fmt = fmt, disabled = disabled },
+        dbKey, function(e)
             local t = DB()[dbKey]
-            local v = e and type(t) == "table" and tonumber(t[e.key])
-            return v or tonumber(Style(styleKey)) or lo
+            return type(t) == "table" and tonumber(t[e.key]) or tonumber(Style(styleKey)) or lo
         end,
-        set = function(v)
-            local e = UI.PopoutEntry()
-            if not e then return end
-            local db = DB()
-            if type(db[dbKey]) ~= "table" then db[dbKey] = {} end
-            db[dbKey][e.key] = tonumber(v)
-            pcall(PrepareSecure)   -- (the popouts and the demo; the page stays as it is while you drag)
-            RefreshHeaders()
-        end }
+        function(v) return tonumber(v) end,
+        function()
+            pcall(PrepareSecure)   -- (the popouts and the preview; the page stays as it is while you drag)
+            RefreshHeaders(UI.popoutKey)
+        end)
 end
 
--- "Clicking an item: Use only (set by you)", "... Use and set (Popout page)"
+-- A color setting away from its default (mode, or opacity where it applies),
+-- and back to it.
+function UI.ColorChanged(key)
+    local own = OwnHoverKey(key)
+    local mode = ColorMode(key)
+    if mode ~= (own and "global" or "default") then return true end
+    return UI.AlphaChanged(key)
+end
+
+-- just its opacity (a button's own hover: away from the global one's)
+function UI.AlphaChanged(key)
+    local d
+    if OwnHoverKey(key) then d = Style("entryHover") else d = StyleDefault(key) end
+    local c = Style(key)
+    if type(c) ~= "table" or type(d) ~= "table" then return false end
+    return math.abs((c[4] or 1) - (d[4] or 1)) > 0.005
+end
+
+function UI.ColorReset(key)
+    local s = DB().style
+    if type(s) == "table" then s[key], s[key .. "Mode"] = nil, nil end
+    if ApplyStyle then ApplyStyle() end
+end
+
+-- "On-Click Action: Use only (set by you)"
 function UI.ClickText(e)
     local label = {}
     for _, c in ipairs(POPOUT_CLICKS) do label[c.key] = c.label end
-    local own = OwnPopoutClick(e)
-    return "Clicking an item: " .. label[PopoutClick(e)] .. (own and " (set by you)" or " (Popout page)")
+    return "On-Click Action: " .. label[PopoutClick(e)] .. ((OwnPopoutClick(e) and not FixedClick(e)) and " (set by you)" or "")
 end
 
 -- "Popout: opens up (Automatic)", "Popout: opens left (set by you)"
@@ -727,74 +823,96 @@ function UI.DirMark(b, e, size)
     t:Show()
 end
 
--- Buttons: every button's icon, grey when it is off; clicking one turns it on or
--- off, right-clicking changes which way its popout opens. Last a + to make a button of your own (drop an item or spell on it);
--- dropping one on your own button's icon adds it there.
-UI.HEADERS.buttons = function(f, width)
-    local size, gap = 36, 6
-    local list = UI.AvailableButtons()
-    local perRow = math.max(1, math.floor((width - 40 + gap) / (size + gap)))
-    local slots = #list + 1   -- (the + takes a place in the row too)
-    local rows = math.ceil(slots / perRow)
-    local function place(b, i)
-        local row, col = math.floor((i - 1) / perRow), (i - 1) % perRow
-        local inRow = (row == rows - 1) and (slots - row * perRow) or perRow
-        local left = (width - (inRow * (size + gap) - gap)) / 2
-        BLIZZ_ART.Point(b, "TOPLEFT", f, "TOPLEFT", left + col * (size + gap), -16 - row * (size + gap))
-    end
-    f.icons = f.icons or {}
-    for i, e in ipairs(list) do
-        local b = f.icons[i]
-        if not b then
-            b = UI.SampleButton(f, size)
-            b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-            b:SetScript("OnClick", function(self, button)
-                if button == "RightButton" and IsShiftKeyDown() then   -- what clicking an item does
-                    NextPopoutClick(self.entry)
-                    if GameTooltip:GetOwner() == self then self:GetScript("OnEnter")(self) end   -- (its line)
-                    return
-                end
-                if button == "RightButton" then   -- the next popout direction
-                    POPOUT.Next(self.entry)
-                    Refresh()          -- (the tabs on your bars move)
-                    RefreshHeaders()
-                    if GameTooltip:GetOwner() == self then self:GetScript("OnEnter")(self) end   -- (its Popout line)
-                    return
-                end
-                if UI.CursorThing() and (self.entry.custom or self.entry.set) then return UI.AddToIcon(self) end
-                UI.SetEnabled(self.entry, not Enabled(self.entry))
-            end)
-            b:SetScript("OnReceiveDrag", function(self) UI.AddToIcon(self) end)
-            b:RegisterForDrag("LeftButton")
-            b:SetScript("OnDragStart", function(self) UI.PickUp(self.entry) end)
-            b:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_TOP")
-                GameTooltip:AddLine(self.entry.title)
-                GameTooltip:AddLine(Enabled(self.entry) and "On - click to turn off" or "Off - click to turn on", 1, 0.82, 0)
-                if UI.CouldUse(self.entry) > 0 then   -- (off, with something available)
-                    local ok, n, parts = pcall(UI.Available, self.entry, report.have)
-                    if ok then GameTooltip:AddLine(UI.AvailableText(n, parts), 0.25, 1, 0.25) end
-                end
-                if UI.NotOnBars(self.entry) then UI.AddNotOnBarsLine(GameTooltip) end
-                GameTooltip:AddLine(UI.DirText(self.entry), 1, 1, 1)
-                GameTooltip:AddLine(UI.ClickText(self.entry), 1, 1, 1)
-                GameTooltip:AddLine("Drag onto an action bar to place it", 0.7, 0.7, 0.7)
-                GameTooltip:AddLine("Right-click to change which way its popout opens", 0.7, 0.7, 0.7)
-                GameTooltip:AddLine("Shift+right-click to change what clicking an item does", 0.7, 0.7, 0.7)
-                if self.entry.custom then
-                    GameTooltip:AddLine("Drop an item or spell on it to add it", 0.7, 0.7, 0.7)
-                elseif self.entry.set then
-                    GameTooltip:AddLine("Drop an item on it to add it to this button", 0.7, 0.7, 0.7)
-                end
-                GameTooltip:Show()
-            end)
-            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            f.icons[i] = b
+-- A button's own icon on its row of the Buttons page: gray while it is off.
+-- Click it to turn it on or off, drag it onto an action bar, right-click to change
+-- which way its popout opens; dropping an item on it adds it there. With the row
+-- open its popout hangs under it (UI.Hang). One per settings window (slot) and
+-- button, used again when a page is built again. b.at = where it goes:
+-- { point, frame, its point, x, y }.
+UI.rowIcons = {}
+UI.ROW_ICON = 28
+
+function UI.RowIcon(slot, key, parent)
+    local id = slot .. ":" .. key
+    local b = UI.rowIcons[id]
+    if b or not parent then   -- (no parent: just the icon, if it was made)
+        if b and parent then
+            b:SetParent(parent)
+            b.drawn = nil
         end
-        b.entry = e
+        return b
+    end
+    local size = UI.ROW_ICON
+    b = UI.SampleButton(parent, size)
+    UI.rowIcons[id] = b
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(self, button)
+        if button == "RightButton" and IsShiftKeyDown() then   -- its On-Click Action
+            NextPopoutClick(self.entry)
+            RefreshOptions()   -- (its dropdowns below)
+            if GameTooltip:GetOwner() == self then self:GetScript("OnEnter")(self) end   -- (its line)
+            return
+        end
+        if button == "RightButton" then   -- the next popout direction
+            POPOUT.Next(self.entry)
+            Refresh()          -- (the tabs on your bars move)
+            RefreshEUIPage()   -- (its dropdown)
+            if GameTooltip:GetOwner() == self then self:GetScript("OnEnter")(self) end   -- (its Popout line)
+            return
+        end
+        if UI.CursorThing() and (self.entry.custom or self.entry.set) then return UI.AddToIcon(self) end
+        UI.SetEnabled(self.entry, not Enabled(self.entry))
+    end)
+    b:SetScript("OnReceiveDrag", function(self) UI.AddToIcon(self) end)
+    b:RegisterForDrag("LeftButton")
+    b:SetScript("OnDragStart", function(self) UI.PickUp(self.entry) end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(self.entry.title)
+        GameTooltip:AddLine(Enabled(self.entry) and "On - click to turn off" or "Off - click to turn on", 1, 0.82, 0)
+        if UI.CouldUse(self.entry) > 0 then   -- (off, with something available)
+            local ok, n, parts = pcall(UI.Available, self.entry, report.have)
+            if ok then GameTooltip:AddLine(UI.AvailableText(n, parts), 0.25, 1, 0.25) end
+        end
+        if UI.NotOnBars(self.entry) then UI.AddNotOnBarsLine(GameTooltip) end
+        GameTooltip:AddLine(UI.DirText(self.entry), 1, 1, 1)
+        GameTooltip:AddLine(UI.ClickText(self.entry), 1, 1, 1)
+        GameTooltip:AddLine("Drag onto an action bar to place it", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine("Right-click to change which way its popout opens", 0.7, 0.7, 0.7)
+        if not FixedClick(self.entry) then
+            GameTooltip:AddLine("Shift+right-click to change its On-Click Action", 0.7, 0.7, 0.7)
+        end
+        if self.entry.custom then
+            GameTooltip:AddLine("Drop an item or spell on it to add it", 0.7, 0.7, 0.7)
+        elseif self.entry.set then
+            GameTooltip:AddLine("Drop an item on it to add it to this button", 0.7, 0.7, 0.7)
+        end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b.key = key
+    -- for the page's refresh: drawn at once the first time, then with all the others
+    function b.Refresh()
+        if not b.drawn then return b.Update() end
+        if not UI.openKeys[key] and b.dropped then b.Place(0) end
+        UI.QueueIcons()
+    end
+    -- drop: how far under its place on the row (UI.LayoutHang)
+    function b.Place(drop)
+        b.dropped = drop > 0
+        if b.hang and not UI.openKeys[key] then b.hang.laid = nil end
+        local at = b.at
+        b:SetFrameLevel((b:GetParent():GetFrameLevel() or 1) + 10)   -- (over its drawer)
+        BLIZZ_ART.Point(b, at[1], at[2], at[3], at[4], at[5] - drop)
+    end
+    function b.Update()
+        local e = UI.EntryFor(key)
+        b.entry, b.drawn = e, true
+        b:SetShown(e ~= nil)
+        if not e then return end
         b.icon:SetTexture(UI.CategoryIcon(e))
         UI.StyleSample(b)   -- (sizes it, so before placing)
-        place(b, i)
+        b.Place(0)
         local on = Enabled(e)
         pcall(b.icon.SetDesaturated, b.icon, not on)
         b:SetAlpha(on and 1 or 0.5)
@@ -802,7 +920,7 @@ UI.HEADERS.buttons = function(f, width)
         local n = UI.CouldUse(e)
         if not b.have then
             b.have = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-            b.have:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
+            b.have:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
             b.have:SetTextColor(0.25, 1, 0.25)
             -- the button is at half alpha when off: keep the count bright
             if b.have.SetIgnoreParentAlpha then pcall(b.have.SetIgnoreParentAlpha, b.have, true) end
@@ -814,21 +932,79 @@ UI.HEADERS.buttons = function(f, width)
         g:SetShown(loose)
         if loose and not g.anim:IsPlaying() then g.anim:Play() elseif not loose then g.anim:Stop() end
         UI.DirMark(b, e, size)
-        b:Show()
+        if UI.openKeys[key] and b.hang then
+            UI.LayoutHang(b)
+        end
     end
-    for i = #list + 1, #f.icons do f.icons[i]:Hide() end
-    if not f.newSlot then
-        f.newSlot = UI.DropSlot(f, size, function(kind, id) UI.CustomCreate(kind, id) end, UI.NEW_BUTTON_TIP,
-            function() UI.ShowDrop(nil) end)
+    return b
+end
+
+-- Shows button b's popout hanging under its icon, in host (the open drawer), at
+-- most room high: as many of its items as fit, in scale to the icon. The two
+-- together sit in the middle of the row and its drawer.
+function UI.Hang(b, host, room)
+    local was = host.amIcon
+    if was and was ~= b and was.hang and was.hang:GetParent() == host then was.hang:Hide() end
+    host.amIcon = b
+    local h = b.hang
+    if not h then
+        h = CreateFrame("Frame", nil, host)
+        h.btn = CreateFrame("Frame", nil, h)   -- (stands for the icon, at your action buttons' size)
+        h.pop = CreateFrame("Frame", nil, h)
+        h.pop.items = {}
+        h.arrow = ArrowFor(h.btn)
+        b.hang = h
     end
-    UI.StyleSample(f.newSlot)
-    place(f.newSlot, slots)
-    f.newSlot:Show()
-    f.hint = f.hint or UI.SmallText(f, "Click an icon to turn it on or off for this character, or drag it onto an action bar. Right-click to change which way its popout opens (the tab on its edge shows it), Shift+right-click what clicking an item in it does. The green number is how many you have or can make. A glowing icon has items but isn't on any of your bars yet.")
-    f.hint:ClearAllPoints()
-    f.hint:SetWidth(width - 20)
-    f.hint:SetPoint("TOP", f, "TOP", 0, -16 - rows * (size + gap) - 4)
-    return 16 + rows * (size + gap) + 4 + math.max(26, (f.hint:GetStringHeight() or 12) + 8)
+    -- (there already: what it shows changes with the icon, b.Update)
+    if h.laid and h.laid == host:GetEffectiveScale() and h.room == room and h:GetParent() == host and h:IsShown() then
+        return
+    end
+    h:SetParent(host)
+    h:SetFrameLevel((host:GetFrameLevel() or 1) + 5)
+    h:ClearAllPoints()
+    h:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    h:SetSize(1, 1)
+    h:Show()
+    h.room = room
+    UI.LayoutHang(b)
+end
+
+function UI.LayoutHang(b)
+    local h, e = b.hang, b.entry
+    if not (h and e) then return end
+    h:SetScale(1)   -- (laid out at its real size, then scaled)
+    local bw = BarUnits(h, (UI.ButtonSize()))
+    local scale = (b:GetWidth() * b:GetEffectiveScale()) / (bw * h:GetEffectiveScale())
+    h.btn:SetSize(bw, bw)
+    h.btn:ClearAllPoints()
+    h.btn:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+    local used = h.room
+    local ok, err = pcall(UI.WithLook, e, function()
+        local pop, a = h.pop, h.arrow
+        local shown = UI.DemoPopout(e)
+        UI.FillDemo(pop, shown)
+        if a then
+            a.dir = "down"
+            a:Show()
+            StyleArrow(a)
+        end
+        StyleFlyout(pop)
+        for i = 1, #shown do StyleEntry(pop.items[i]) end
+        local n = #shown
+        while true do
+            local plan = FlyoutPlan(pop, n, h.btn, a, "down")
+            used = (plan.h - (plan.y or 0)) * scale
+            if n <= 1 or used <= h.room then break end
+            n = n - 1
+        end
+        for i = n + 1, #shown do pop.items[i]:Hide() end
+        LayoutFlyout(pop, pop.items, n, h.btn, a, "down")
+    end)
+    h:SetScale(scale)
+    b.Place(math.max(0, (h.room - used) / 2))
+    if b.dirTab then b.dirTab:Hide() end   -- (the popout shows its own)
+    h.laid = h:GetParent():GetEffectiveScale()
+    if not ok then Fail("options preview", err) end
 end
 
 -- Highlight: an empty button with the highlight next to one in stock.
@@ -855,14 +1031,13 @@ UI.HEADERS.glow = function(f, width)
     return 116
 end
 
--- What the Popout page's demo shows: the button picked under Per-Button
--- Overrides (its popout as it is now: items, counts, the one in use), or with
--- "Example" picked a made-up one. Returns the list of { icon, count, selected }
--- and the button's icon.
+-- What a popout preview shows: button e's popout as it is now (its first
+-- UI.DEMO_MAX items), or without one a made-up popout. Returns the list of
+-- { icon, count, selected } and the button's icon.
+UI.DEMO_MAX = 5
 UI.DEMO_ITEMS = { 929, 1710, 3928 }   -- (healing potions)
 
-function UI.DemoPopout()
-    local e = UI.PopoutEntry()
+function UI.DemoPopout(e)
     local list = e and flyoutItems[e.name]
     if e and type(list) == "table" and #list > 0 then
         local own = buttonEntry[e.name]
@@ -870,7 +1045,7 @@ function UI.DemoPopout()
         if own then
             icon = own.macroIcon or ((e.kind == "spells" or own.spell == true) and SpellIcon(own.id) or IconFor({ item = own.id }))
         end
-        for i = 1, math.min(#list, 10) do
+        for i = 1, math.min(#list, UI.DEMO_MAX) do
             local it = list[i]
             local isSpell = e.kind == "spells" or it.spell == true
             local count = (not isSpell) and CountOf(it.id) or nil
@@ -882,6 +1057,10 @@ function UI.DemoPopout()
         end
         return shown, icon
     end
+    if e then   -- (nothing for its popout now: its own icon, so you still see size and spacing)
+        local icon = UI.CategoryIcon(e)
+        return { { icon = icon, count = "" }, { icon = icon, count = "" }, { icon = icon, count = "" } }, icon
+    end
     local shown = {}
     for i, id in ipairs(UI.DEMO_ITEMS) do
         shown[i] = { icon = IconFor({ item = id }), count = i == 1 and "5" or "", selected = false }
@@ -889,9 +1068,13 @@ function UI.DemoPopout()
     return shown, shown[1].icon
 end
 
--- Flyout: a button with its tab and an open popup drawn with the current look
--- (the picked button's own size and spacing, see UI.DemoPopout).
-UI.HEADERS.flyout = function(f, width)
+-- A button with its tab and an open popout in the current look: on the Popout
+-- page a made-up one with the global settings, under Per-Button Overrides the
+-- picked button's with its own (see UI.DemoPopout).
+UI.HEADERS.flyout = function(f, width) return UI.PopoutPreview(f, width, nil) end
+UI.HEADERS.override = function(f, width) return UI.PopoutPreview(f, width, UI.EntryFor(f.previewKey or UI.popoutKey)) end
+
+function UI.PopoutPreview(f, width, e)
     if not f.btn then
         f.btn = UI.SampleButton(f, 40, IconFor({ item = UI.DEMO_ITEMS[1] }))
         local a = ArrowFor(f.btn)
@@ -902,18 +1085,21 @@ UI.HEADERS.flyout = function(f, width)
         f.pop = pop
         f.hint = UI.SmallText(f, UI.FLYOUT_NOTE)
     end
-    local e = UI.PopoutEntry()
-    BLIZZ_ART.scaleFor, BLIZZ_ART.gapFor = PopoutSize(e), PopoutGap(e)
-    BLIZZ_ART.hoverFor = e and ("entryHover_" .. e.key)
-    local ok, h = pcall(UI.LayoutDemo, f, width)
-    BLIZZ_ART.scaleFor, BLIZZ_ART.gapFor, BLIZZ_ART.hoverFor = nil, nil, nil
-    if not ok then error(h, 0) end
-    return h
+    return UI.WithLook(e, UI.LayoutDemo, f, width, e)
 end
 
-function UI.LayoutDemo(f, width)
-    local shown, btnIcon = UI.DemoPopout()
-    local pop = f.pop
+-- fn(...), drawing popouts with button e's own size, spacing and hover color
+function UI.WithLook(e, fn, ...)
+    BLIZZ_ART.scaleFor, BLIZZ_ART.gapFor = PopoutSize(e), PopoutGap(e)
+    BLIZZ_ART.hoverFor = e and ("entryHover_" .. e.key)
+    local ok, r = pcall(fn, ...)
+    BLIZZ_ART.scaleFor, BLIZZ_ART.gapFor, BLIZZ_ART.hoverFor = nil, nil, nil
+    if not ok then error(r, 0) end
+    return r
+end
+
+-- puts UI.DemoPopout's items into popout pop (made as needed)
+function UI.FillDemo(pop, shown)
     for i, s in ipairs(shown) do
         local e = pop.items[i]
         if not e then
@@ -926,6 +1112,11 @@ function UI.LayoutDemo(f, width)
         e:Show()
     end
     for i = #shown + 1, #pop.items do pop.items[i]:Hide() end
+end
+
+function UI.LayoutDemo(f, width, entry)
+    local shown, btnIcon = UI.DemoPopout(entry)
+    UI.FillDemo(f.pop, shown)
     if f.btn.icon and btnIcon then f.btn.icon:SetTexture(btnIcon) end
     -- the sample is the size of your action buttons on screen (whatever the
     -- settings window's scale), so the indicator and items compare
@@ -933,16 +1124,19 @@ function UI.LayoutDemo(f, width)
     local bw, bh = UI.ButtonSize()
     bw, bh = BarUnits(f, bw), BarUnits(f, bh)
     -- the hint at the bottom, under the sample button; a preview in a side
-    -- column has it as a note across the bottom of the page instead (MakePanel)
+    -- column has it as a note across the bottom of the page instead (MakePanel),
+    -- and one button's preview just says what it is
     local base = 12
     f.hint:ClearAllPoints()
-    if f:GetParent() and f:GetParent().noteBelow then
+    local own = f.key == "override"
+    if not own and f:GetParent() and f:GetParent().noteBelow then
         f.hint:Hide()
     else
+        if own then f.hint:SetText("Preview") end
         f.hint:SetWidth(width - 10)
         f.hint:SetPoint("BOTTOM", f, "BOTTOM", 0, 10)
         f.hint:Show()
-        base = 10 + (f.hint:GetStringHeight() or 12) + 12
+        base = 10 + (f.hint:GetStringHeight() or 12) + (own and 5 or 12)
     end
     f.btn.want = bw
     UI.StyleSample(f.btn)
@@ -960,13 +1154,23 @@ function UI.LayoutDemo(f, width)
     return base + bh + BLIZZ_ART.TabHeight() * px + 3 + pop:GetHeight() + extra + 16
 end
 
-UI.headerFrames = {}   -- one per preview and width it is shown at
+-- The picked button's preview inside a page: its own holder, always UI.PREVIEW_H
+-- high (a taller popout is shrunk to fit), so nothing moves while you change it.
+UI.PREVIEW_H = 220
+-- (height: another fixed height)
+function UI.PreviewBox(holder, key, width, height)
+    holder.fixedH, holder.noteBelow = height or UI.PREVIEW_H, true
+    UI.ShowHeader(key, holder, width)
+    return holder.fixedH
+end
+
+UI.headerFrames = {}   -- one per preview and width it is shown at (and host.slot, if it has one)
 
 -- Shows the preview strip key in host. onResize(h) is called when a later
 -- refresh changes its height (a bigger popup, say).
 function UI.ShowHeader(key, host, width, onResize)
     width = math.floor(width or 500)
-    local id = key .. ":" .. width
+    local id = key .. ":" .. width .. (host.slot and (":" .. host.slot) or "")
     local f = UI.headerFrames[id]
     if not f then
         f = CreateFrame("Frame", nil, host)
@@ -974,7 +1178,9 @@ function UI.ShowHeader(key, host, width, onResize)
         UI.headerFrames[id] = f
     end
     f.onResize = onResize
+    f.previewKey = host.previewKey   -- (the button it shows; nil: the one picked)
     f:SetParent(host)
+    f:SetScale(1)   -- (measured at its real size; UI.FitHeader shrinks it)
     f:SetWidth(width)
     local ok, h = pcall(UI.HEADERS[key], f, width)
     if not ok then
@@ -1004,16 +1210,42 @@ function UI.FitHeader(f)
     end
 end
 
-RefreshHeaders = function()
-    for _, f in pairs(UI.headerFrames) do
-        if f:IsVisible() then
-            local ok, h = pcall(UI.HEADERS[f.key], f, f.width)
-            if ok and h ~= f.h then
-                f.h = h
-                f:SetHeight(h)
-                UI.FitHeader(f)
-                if f.onResize then pcall(f.onResize, h) end
-            end
+-- Draws the icons on the Buttons page's rows that are on screen, and the popouts
+-- under them; only button key's when given.
+function UI.DrawIcons(key)
+    for _, b in pairs(UI.rowIcons) do
+        if not key or b.key == key then
+            local p = b:GetParent()
+            if p and p:IsVisible() then pcall(b.Update) end
         end
     end
+end
+
+-- All of them, once, however many changes ask for it in this frame.
+function UI.QueueIcons()
+    if UI.iconsQueued then return end
+    if not (C_Timer and C_Timer.After) then return UI.DrawIcons() end
+    UI.iconsQueued = true
+    C_Timer.After(0, function()
+        UI.iconsQueued = nil
+        UI.DrawIcons()
+    end)
+end
+
+-- The previews on screen, and the Buttons page's icons (key: just that button's).
+RefreshHeaders = function(key)
+    for _, f in pairs(UI.headerFrames) do
+        if f:IsVisible() then
+            f:SetScale(1)
+            local ok, h = pcall(UI.HEADERS[f.key], f, f.width)
+            local changed = ok and h ~= f.h
+            if changed then
+                f.h = h
+                f:SetHeight(h)
+            end
+            UI.FitHeader(f)
+            if changed and f.onResize then pcall(f.onResize, h) end
+        end
+    end
+    if key then UI.DrawIcons(key) elseif next(UI.rowIcons) then UI.QueueIcons() end
 end

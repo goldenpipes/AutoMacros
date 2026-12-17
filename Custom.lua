@@ -1,6 +1,6 @@
 -- AutoMacros: your own buttons (db.custom), made on the Buttons settings page
 -- by dragging items from your bags or spells from your spellbook onto the +
--- at the end of its icon row; edited in its Custom section.
+-- in its Custom section; edited there.
 
 local ADDON, ns = ...
 -- every file shares the addon's own table: names set here are seen by the
@@ -66,7 +66,6 @@ end
 function UI.CustomChanged()
     pcall(RebuildMacros)
     Refresh()
-    RefreshHeaders()
     UI.RefreshButtonsPage()
     RefreshEUIPage(true)   -- (rows added or gone: built again)
 end
@@ -169,7 +168,7 @@ end
 function UI.RefreshButtonsPage()
     for i, page in ipairs(PAGES) do
         local pn = UI.panels and UI.panels[i]
-        if page.name == "Buttons" and pn and pn.frame:IsVisible() then UI.ShowPanel(i) end
+        if page.name == "Buttons" and pn and pn.frame:IsVisible() then UI.ShowPanel(i, true) end
     end
 end
 
@@ -207,15 +206,15 @@ end
 
 UI.CUSTOM_ICON, UI.CUSTOM_GAP = 36, 6
 
--- the + at the end of the Buttons page's icon row: its tooltip says how it all works
+-- the Buttons page's + for a new button: its tooltip says how it all works
 UI.NEW_BUTTON_TIP = {
     "New button",
     "Click to pick items from your bags and spells you know to make your own button (or drag one here).",
     "Drag more items or spells onto its icon to add them.",
-    "Rename it, reorder or take things out, or delete it under Custom at the bottom of this page.",
+    "Rename it, reorder or take things out, or delete it under Custom on this page.",
 }
 
--- an item or spell dropped on a button's icon in the icon row: your own button
+-- an item or spell dropped on a button's icon on its row: your own button
 -- takes it; another button that holds items takes an item onto its list
 function UI.AddToIcon(b)
     local e = b and b.entry
@@ -259,9 +258,10 @@ end
 -- The Buttons page's Custom section: one row per button of your own: on/off,
 -- its name (type to rename), its items and spells in order (hover for the
 -- tooltip, click to move one, right-click to take it out), a slot to add more,
--- and Delete. x, y: where it starts; returns the y below it. refreshers: the
+-- and Delete; then a + that makes a new one. x, y: where it starts; returns the y below it. refreshers: the
 -- page's list (the on/off boxes). eui: on EllesmereUI's page (its look).
-function UI.BuildCustomRows(parent, width, x, y, refreshers, eui)
+-- slot: with each button's own icon first (UI.RowIcon), where no other row has it.
+function UI.BuildCustomRows(parent, width, x, y, refreshers, eui, slot)
     width = width or UI.CONTENT_W
     parent.amCustomIcons = {}
     UI.customMoving = nil   -- (a fresh page: nothing picked)
@@ -270,6 +270,8 @@ function UI.BuildCustomRows(parent, width, x, y, refreshers, eui)
     local keys = {}
     for k in pairs(custom) do keys[#keys + 1] = k end
     table.sort(keys, function(a, b) return tostring(custom[a].title):lower() < tostring(custom[b].title):lower() end)
+    local left = x   -- (where the rows start; x: after the icon)
+    if slot then x = x + UI.ROW_ICON + 14 end
     local iconsX = x + 186
     local perRow = math.max(1, math.floor((width - iconsX - 100 + gap) / (size + gap)))
     for _, key in ipairs(keys) do
@@ -278,6 +280,12 @@ function UI.BuildCustomRows(parent, width, x, y, refreshers, eui)
             function() local e = UI.CustomEntry(key); return e and Enabled(e) or false end,
             function(v) local e = UI.CustomEntry(key); if e then UI.SetEnabled(e, v) end end)
         if refreshers and cb.refresh then refreshers[#refreshers + 1] = cb.refresh end
+        if slot then
+            local own = UI.RowIcon(slot, key, parent)
+            own.at = { "TOPLEFT", parent, "TOPLEFT", left, y - 4 }
+            own.Refresh()
+            refreshers[#refreshers + 1] = own.Refresh
+        end
         local box
         local okBox, made = pcall(CreateFrame, "EditBox", nil, parent, "InputBoxTemplate")
         if okBox and made then box = made else box = CreateFrame("EditBox", nil, parent) end
@@ -350,7 +358,17 @@ function UI.BuildCustomRows(parent, width, x, y, refreshers, eui)
         local rows = math.ceil(#slots / perRow)
         y = y - rows * (size + gap) - 14
     end
-    return y
+    -- last, a + for a new one
+    x = left
+    local add = UI.DropSlot(parent, size, function(kind, id) UI.CustomCreate(kind, id) end, UI.NEW_BUTTON_TIP,
+        function() UI.ShowDrop(nil) end)
+    BLIZZ_ART.Point(add, "TOPLEFT", parent, "TOPLEFT", x, y)
+    local text = UI.SmallText(parent, "Make a new button: click the +, or drag an item or spell onto it.")
+    text:ClearAllPoints()
+    text:SetPoint("LEFT", parent, "TOPLEFT", x + size + 12, y - size / 2)
+    text:SetWidth(width - x - size - 24)
+    text:SetJustifyH("LEFT")
+    return y - size - 14
 end
 
 -- ---- the picker ----

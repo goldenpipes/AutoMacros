@@ -314,6 +314,9 @@ function Classify(id)
     local sig = class * 1000 + (tonumber(sub) or 0)
     -- (the game's lists of quest items it doesn't mark: Games\<game>\Lists.lua)
     if QUEST_ITEMS and QUEST_ITEMS[id] then return { "quest" }, sig end
+    -- (and of items the rules below can't place)
+    local listed = LISTED_ITEMS and LISTED_ITEMS[id]
+    if listed then return { unpack(listed) }, sig end
     if WorthALook(id) == false then return {}, sig end
     if class == 0 and sub == 7 then return { "bandage" }, sig end
     if class == 0 and sub == 3 then return { "flask" }, sig end
@@ -606,6 +609,7 @@ function SetTitle(setName)
             if e.kind == "fishing" then return e.title, e.key end
         end
     end
+    if setName == "shield" then return "Shields" end   -- (a class without that button)
     return setName
 end
 

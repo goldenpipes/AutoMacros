@@ -582,6 +582,12 @@ function MainHandRecord()
     return changed
 end
 
+-- slot -> its button; does that one list the weapon held before first?
+HAND_BUTTONS = { [16] = { key = "mainhand", lastFirst = true }, [18] = { key = "ranged", lastFirst = true } }
+function HandLastFirst(slot)
+    return LastFirst(HAND_BUTTONS[slot])
+end
+
 -- The popout: the weapon held, the one a click on the button swaps to (the one
 -- you held before it, else your highest, a wand of another school first), then the others. Returns the list,
 -- the weapon held and the one to swap to.
@@ -600,8 +606,9 @@ function MainHandList(slot, have)
             and (tonumber(minLevel) or 0) <= level then
             local e = { id = id, noPick = true, score = (tonumber(minLevel) or 0) * 10000000 + id,
                 macro = "/equipslot " .. slot .. " item:" .. id, tip = "Click to wield it" }
+            e.best = e.score
             if id == now then
-                e.worn, e.score = true, 4e9
+                e.worn, e.score, e.best = true, 4e9, 4e9
             elseif type(recent) == "table" and id == recent[1] then
                 e.score = 3e9
             elseif type(recent) == "table" and id == recent[2] then
@@ -615,13 +622,15 @@ function MainHandList(slot, have)
     table.sort(list, function(x, y) return x.score > y.score end)
     local first = list[1] and (list[1].worn and list[2] or list[1])
     if first then first.tip = "The button swaps to this one - click to do it now" end
+    -- (which one the button swaps to stays the same, only the list's order changes)
+    if not HandLastFirst(slot) then table.sort(list, function(x, y) return x.best > y.best end) end
     return list, kind and now or nil, first and first.id
 end
 
 -- The bar macro clicks its slot's hidden secure button, which swaps between two
--- weapons (attributes wa, wb) and keeps working in combat, where the macro can't
+-- weapons (attributes ia, ib) and keeps working in combat, where the macro can't
 -- be rewritten. Which one is next: by the kind of weapon held (cond) where that
--- tells them apart, else it alternates.
+-- tells them apart, else by the weapon held (held<slot>, SWAP_SNIPPET in Popout.lua).
 MAIN_HAND_BUTTON = { [16] = "AutoMacrosMainHand", [18] = "AutoMacrosRanged" }
 mainHandButtons = {}   -- slot -> its secure button, once made
 function MainHandButton(slot, now, other)
@@ -640,12 +649,21 @@ function MainHandButton(slot, now, other)
             if cond then
                 to = SecureCmdOptionParse(cond)
             else
-                to = self:GetAttribute("next")
-                self:SetAttribute("next", to == "b" and "a" or "b")
+                to = owner:GetAttribute("held" .. self:GetAttribute("gear")) == self:GetAttribute("ia") and "b" or "a"
             end
-            self:SetAttribute("macrotext", self:GetAttribute(to == "b" and "wb" or "wa"))
+            local new, g = self:GetAttribute(to == "b" and "ib" or "ia"), self:GetAttribute("gear")
+            -- (another weapon picked in the popout in combat: back to the one before it)
+            local a, b = self:GetAttribute("ia"), self:GetAttribute("ib")
+            local held, last = owner:GetAttribute("held" .. g), owner:GetAttribute("last" .. g)
+            if held and last and held ~= last and ((held ~= a and held ~= b) or (last ~= a and last ~= b)) then
+                new = last
+            end
+            ]] .. SWAP_SNIPPET .. [[
+            self:SetAttribute("macrotext", "/equipslot " .. g .. " item:" .. new)
         ]])
         if not okW then return false end
+        b:SetAttribute("gear", slot)
+        b:SetScript("PostClick", function() RedrawSwaps() end)
         mainHandButtons[slot] = b
     end
     local b = mainHandButtons[slot]
@@ -658,10 +676,10 @@ function MainHandButton(slot, now, other)
     if now and type(subNow) == "string" and subNow ~= "" and subNow ~= subOther and subNow ~= subOff then
         cond = "[equipped:" .. subNow .. "] b; a"
     end
-    b:SetAttribute("wa", "/equipslot " .. slot .. " item:" .. (now or other))
-    b:SetAttribute("wb", "/equipslot " .. slot .. " item:" .. other)
     b:SetAttribute("cond", cond)
-    b:SetAttribute("next", "b")
+    b:SetAttribute("ia", now or other)
+    b:SetAttribute("ib", other)
+    secureHeader:SetAttribute("held" .. slot, now)
     return true
 end
 
@@ -745,8 +763,10 @@ function Candidates(have, setName)
         if inSet(id) and not (cook and CookingReagent(id)) then
             local _, minLevel = ItemInfo(id)
             minLevel = tonumber(minLevel) or 0
+            local listed = LISTED_ITEMS and LISTED_ITEMS[id]
             if minLevel <= level then
                 local e = { id = id, score = minLevel * 10000000 + id }
+                if listed and listed.last then e.score = e.score - 1e9 end
                 local gear = setName ~= "travel" and NeedsEquip(id)   -- (gear not worn yet)
                 local quest, taken
                 if setName == "quest" then quest, taken = QuestFromSlot(lastLocs[id]) end
@@ -872,6 +892,17 @@ function KnowsSpell(id)
     k = ok and k and true or false
     knownSpell[id] = k
     return k
+end
+
+-- Does the pet that is out know this spell (the Voidwalker's Sacrifice)?
+function PetKnowsSpell(id)
+    local ok, k
+    if C_SpellBook and C_SpellBook.IsSpellKnown and Enum and Enum.SpellBookSpellBank then
+        ok, k = pcall(C_SpellBook.IsSpellKnown, id, Enum.SpellBookSpellBank.Pet)
+    elseif IsSpellKnown then
+        ok, k = pcall(IsSpellKnown, id, true)
+    end
+    return ok and k and true or false
 end
 
 -- For a button that can make its items (see MADE: Restore Health / Mana, Water,
@@ -1026,7 +1057,8 @@ end
 function KnownSpells(m)
     local list, at = {}, {}
     for _, id in ipairs(m.spells or {}) do
-        if KnowsSpell(id) then
+        local pet = PET_SHIELDS and PET_SHIELDS[id]
+        if (pet and PetKnowsSpell(id)) or (not pet and KnowsSpell(id)) then
             local name = m.byName and SpellName(id)
             if name and at[name] then
                 list[at[name]].id = id

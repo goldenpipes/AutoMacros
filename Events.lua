@@ -426,6 +426,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         ScheduleGlow()   -- (BarSpellsCheck runs with it)
     else
         if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then FishWatch() end
+        if event == "PLAYER_EQUIPMENT_CHANGED" then RedrawSwaps() end
         if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
             report.bagsReady = false   -- (PickNewStarter)
             fullUntil = GetTime() + 30   -- (BagsUnchanged)

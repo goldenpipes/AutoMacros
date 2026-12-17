@@ -86,3 +86,12 @@ WATER_RANK = { [65517] = 1, [65516] = 2, [65515] = 3, [65500] = 4, [43518] = 5, 
 CONJURE_WATER = { 190336, 42955 }
 FOOD_RANK = WATER_RANK
 CONJURE_FOOD = CONJURE_WATER
+-- The Shields button: spells that absorb damage or make you immune, by class, best
+-- first. From memory, unverified.
+SHIELD_SPELLS = {
+    PALADIN = { 642, 498 },                        -- Divine Shield, Divine Protection
+    PRIEST = { 17 },                               -- Power Word: Shield
+    MAGE = { 11426, 235313, 235450, 45438 },       -- Ice / Blazing / Prismatic Barrier, Ice Block
+    WARLOCK = { 108416 },                          -- Dark Pact
+    DEATHKNIGHT = { 48707 },                       -- Anti-Magic Shell
+}

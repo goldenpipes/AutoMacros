@@ -442,3 +442,33 @@ function MakeButton(parent, x, y, width, text, onClick)
     b:SetScript("OnClick", onClick)
     return b
 end
+
+-- The arrow that opens and closes something under it (down: closed, up: open),
+-- with b.SetOpen(on). tip() = its tooltip's lines, the first one white.
+function MakeExpander(parent, onClick, tip)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(22, 22)
+    local t = b:CreateTexture(nil, "ARTWORK")
+    t:SetSize(16, 16)
+    t:SetPoint("CENTER", b, "CENTER", 0, 0)
+    t:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")   -- (points right)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.12)
+    function b.SetOpen(on) t:SetRotation(on and math.pi / 2 or -math.pi / 2) end
+    b.SetOpen(false)
+    local function show()
+        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+        for i, line in ipairs(tip()) do
+            if i == 1 then GameTooltip:AddLine(Loc(line), 1, 1, 1) else GameTooltip:AddLine(Loc(line)) end
+        end
+        GameTooltip:Show()
+    end
+    b:SetScript("OnEnter", show)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnClick", function()
+        onClick()
+        if b:IsVisible() and b:IsMouseOver() then show() else GameTooltip:Hide() end
+    end)
+    return b
+end
