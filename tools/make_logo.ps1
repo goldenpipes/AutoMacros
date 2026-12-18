@@ -9,7 +9,7 @@
 #   [-BarW 360] [-Box draw] (top layout: a drawn chat box) [-Bg file] [-BgX 0..1]
 # A .tga is saved as uncompressed 32-bit with alpha, which WoW reads: the AddOn
 # List icon is `& .\tools\make_logo.ps1 Media\AutoMacros.tga 64`.
-param([string]$Out = "docs\logo.png", [int]$Size = 512, [string]$Bg = "tools\logo\background.jpg", [double]$BgX = 0.55, [string]$Ink = "white", [string]$Text = "AutoMacros", [string]$Layout = "top", [int]$BarW = 360, [string]$Font = "Friz Quadrata*", [string]$Box = "", [string]$Rim = "white")
+param([string]$Out = "docs\logo.png", [int]$Size = 512, [string]$Bg = "tools\logo\background.jpg", [double]$BgX = 0.55, [string]$Ink = "white", [string]$Text = "AutoMacros", [string]$Layout = "top", [int]$BarW = 404, [string]$Font = "Friz Quadrata*", [string]$Box = "", [string]$Rim = "white")
 
 Add-Type -AssemblyName System.Drawing
 $S = 512   # drawn at 512, scaled to $Size
@@ -35,8 +35,8 @@ function RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
 }
 
 # the panel: the game's dark background, a bronze rim like Forever's windows
-$panel = RoundRect 6 6 500 500 44
-$rect = New-Object System.Drawing.RectangleF 6, 6, 500, 500
+$panel = RoundRect 3 3 506 506 40
+$rect = New-Object System.Drawing.RectangleF 3, 3, 506, 506
 $fill = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, (C 255 32 35 38), (C 255 14 16 18), 90
 $g.FillPath($fill, $panel)
 if ($Bg -and (Test-Path $Bg)) {
@@ -60,7 +60,7 @@ if ($Rim -eq "bronze") { $rc = @((C 255 42 28 12), (C 255 200 155 60), (C 255 11
 else { $rc = @((C 255 18 18 20), (C 255 238 238 238), (C 255 140 140 140)) }
 $g.DrawPath((New-Object System.Drawing.Pen $rc[0], 10), $panel)
 $g.DrawPath((New-Object System.Drawing.Pen $rc[1], 5), $panel)
-$g.DrawPath((New-Object System.Drawing.Pen $rc[2], 1.5), (RoundRect 11 11 490 490 40))
+$g.DrawPath((New-Object System.Drawing.Pen $rc[2], 1.5), (RoundRect 8 8 496 496 36))
 
 # the captured bar, scaled to fit (510 x 455 at the game's own pixels)
 $cap = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot "logo\bar-capture.png"))
@@ -68,7 +68,7 @@ $cap = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot "logo\bar-captu
 if ($Layout -eq "top") { $k = $BarW / $cap.Width } else { $k = 440.0 / $cap.Width }
 $cw = $cap.Width * $k; $ch = $cap.Height * $k
 $cx = (512 - $cw) / 2
-if ($Layout -eq "top") { $cy = 512 - 34 - $ch } else { $cy = (512 - $ch) / 2 + 8 }
+if ($Layout -eq "top") { $cy = 512 - 16 - $ch } else { $cy = (512 - $ch) / 2 + 8 }
 $g.DrawImage($cap, $cx, $cy, $cw, $ch)
 
 # "Auto" / "Macros" in the space above the first three buttons, left of the popout
@@ -99,7 +99,7 @@ $em = 100
 $lines = $Text -split '\|'
 for ($i = 0; $i -lt $lines.Count; $i++) { $path.AddString($lines[$i], $family, 0, $em, (New-Object System.Drawing.PointF 0, ($em * $i)), $fmt) }
 $b = $path.GetBounds()
-if ($Layout -eq "top") { $areaL = 56; $areaR = 456; $areaT = 48; $areaB = $cy - 4 }
+if ($Layout -eq "top") { $areaL = 26; $areaR = 486; $areaT = 26; $areaB = $cy - 2 }
 else { $areaL = 22; $areaR = $cx + 290 * $k; $areaT = 30; $areaB = $cy + 345 * $k }
 $fit = [Math]::Min(($areaR - $areaL) / $b.Width, ($areaB - $areaT) / $b.Height)
 $m0 = New-Object System.Drawing.Drawing2D.Matrix
