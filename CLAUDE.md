@@ -309,7 +309,11 @@ Every change is checked against these before it is handed over. Not published an
 - Not done: rogue poisons are spells on MoP / retail (not asked). Untested in game.
 - **Released** 2026-12-17 as a **full release** v1.13.1 (Lewis: "push this as a bugfix"; commit c50bb2b; notes: the
   full changelog); CurseForge upload run 50216033386, file id 10400086, type release. Description updated through
-  the pane and checked on the public page. The pane is often signed out of CurseForge: ask Lewis to sign in.
+  the pane and checked on the public page.
+- **Pane sign-outs** were the pane's "Keep cookies: Until quit" (cookies wiped when the app quits). Lewis set it to
+  **Shared** (2026-12-17): the CurseForge login now survives restarts and is shared by every session. Closing and
+  reopening the pane kept it. On load the author site still flashes a "Welcome to CurseForge, Author" popup and a
+  401 in the console: wait ~5 s, then check for the editor (`.tiptap.ProseMirror`) before deciding it is signed out.
 
 ## 1.13.0 - swap buttons: last used nearest the button (2026-12-17)
 - Lewis: best first stays the rule; buttons where you swap (trinkets, weapons, seals, aspects, etc.) list
