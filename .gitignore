@@ -1,2 +1,4 @@
 releases/
 *.log
+tools/logo/*.ttf
+tools/logo/*.otf
