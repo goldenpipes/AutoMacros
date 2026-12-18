@@ -13,6 +13,10 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.13.1** (2026-12-17)
+- **Weapon Buff** lists Shaman weapon imbues (Rockbiter, Flametongue, Frostbrand, Windfury) and Forever's mage imbue
+  scrolls.
+
 **1.13.0** (2026-12-17)
 - **Buttons you swap things with** (trinkets, weapons, seals, blessings, aspects, demons, tracking) keep the one you
   used before nearest the button in the popout.

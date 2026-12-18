@@ -109,3 +109,6 @@ SHIELD_SPELLS = {
 }
 PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true,
     [27273] = true }
+-- The Weapon Buff button: Shaman weapon imbues, rank 1 of each (cast by name, so
+-- your best rank).
+WEAPON_SPELLS = { 8017, 8024, 8033, 8232 }   -- Rockbiter, Flametongue, Frostbrand, Windfury

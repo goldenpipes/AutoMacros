@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.13.0.**
+- **Current version: 1.13.1.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -290,6 +290,23 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.13.1 - Shaman imbues on Weapon Buff (2026-12-17)
+- Lewis: shaman weapon buffs don't show on Weapon Buff. CATALOG weaponbuff gets `spells = WEAPON_SPELLS` (per game
+  Lists: rank 1 Rockbiter 8017, Flametongue 8024, Frostbrand 8033, Windfury 8232, checked on Wowhead Forever; MoP +
+  Earthliving 51730; retail Flametongue 318038, Windfury 33757, Earthliving 382021 from memory), byName, spellsFirst,
+  autoSpells. The spell branch comes before WeaponBody, so a picked imbue is a plain /cast.
+- `Stocked` for autoSpells buttons with a set now adds Candidates (was spells only: a warrior's stones would never
+  have turned Weapon Buff on; Shields' LIP didn't count). UI.CategoryIcon uses a known spell's icon for autoSpells
+  set buttons, not spells[1] (else every class's empty Weapon Buff showed Rockbiter).
+- Lewis: mage weapon imbues too. On Forever they are items: "Scroll of Imbue <X>" (0.4, stack 5, Mage only, from
+  Bundle of Scrolls 277651), Use "Imbue a dagger / staff / sword with magic for 1 hour, ..." (275067 Chillknife,
+  274947 Lesser Flame, 277485-277503; Wowhead Forever XML). The weapon rule only knew "weapon" / "coats a", so they
+  fell to buff buttons. "imbue a" now sets weapon + onWeapon (Learning.lua); its stems in every Locales file (from
+  Wowhead Forever's translated 274947: erfuellt ein, impregne, imbuye, imbui um, ru / ko / zh). CLASSIFIER 43.
+- Lewis: imbuing need not mean a weapon. "imbue a" only counts with a weapon word in the line too (weapon, staff,
+  dagger, sword, mace, axe, polearm; each with stems in every Locales file, ko / zh / ru / de / fr / es / pt from memory).
+- Not done: rogue poisons are spells on MoP / retail (not asked). Untested in game.
 
 ## 1.13.0 - swap buttons: last used nearest the button (2026-12-17)
 - Lewis: best first stays the rule; buttons where you swap (trinkets, weapons, seals, aspects, etc.) list

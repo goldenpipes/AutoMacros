@@ -4,6 +4,16 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.13.1 - 2026-12-17
+
+### Fixed
+- **Weapon Buff** now lists Shaman weapon imbues (Rockbiter, Flametongue, Frostbrand and Windfury Weapon; Earthliving
+  on MoP and retail), first, before any stones or oils you carry. It casts your best rank, and switches itself on
+  for Shamans.
+- **Weapon Buff** now takes WoW Forever's mage imbue scrolls (Scroll of Imbue Chillknife, Lesser Flame, Striking and
+  the rest), which went on other buttons before. Your items are sorted again once.
+- Buttons that hold both spells and items (Shields) count the items you carry too when deciding to switch on.
+
 ## 1.13.0 - 2026-12-17
 
 ### Added

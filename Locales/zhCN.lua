@@ -36,6 +36,9 @@ WORDS = {
     ["returns you to"] = { "传送" },
     ["weapon"] = { "武器" },
     ["coats a"] = { "浸毒", "涂抹" },
+    ["imbue a"] = { "注入魔法" },
+    -- (weapon kinds, for "imbue a")
+    ["staff"] = { "法杖" }, ["dagger"] = { "匕首" }, ["sword"] = { "剑" }, ["mace"] = { "锤" }, ["axe"] = { "斧" }, ["polearm"] = { "长柄" },
     ["attach"] = { "安装", "装上", "附加" },
     ["to your weapon"] = { "你的武器" },
     ["target weapon"] = { "目标武器", "在武器上", "目标武器" },

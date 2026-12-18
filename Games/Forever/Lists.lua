@@ -120,3 +120,6 @@ SHIELD_SPELLS = {
     WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 6229 },   -- Sacrifice, Shadow Ward
 }
 PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true }
+-- The Weapon Buff button: Shaman weapon imbues, rank 1 of each (cast by name, so
+-- your best rank). Checked on Wowhead Forever.
+WEAPON_SPELLS = { 8017, 8024, 8033, 8232 }   -- Rockbiter, Flametongue, Frostbrand, Windfury

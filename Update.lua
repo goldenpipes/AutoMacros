@@ -30,9 +30,9 @@ function Stocked(e, have)
         return ((e.slot == 18 or MAIN_HAND_CLASSES[class]) and now and other) and 1 or 0
     end
     if e.kind == "weapons" then return SwapReady(have) and 1 or 0 end   -- (once both sets are known)
-    if e.autoSpells then return #KnownSpells(e) end
-    if e.set then return #Candidates(have, e.set) end
-    return 0
+    local n = e.autoSpells and #KnownSpells(e) or 0   -- (spells you know count too)
+    if e.set then return n + #Candidates(have, e.set) end
+    return n
 end
 
 -- Switches on, for good, every item button this character has not set once

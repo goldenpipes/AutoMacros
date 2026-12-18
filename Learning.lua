@@ -391,10 +391,12 @@ function Classify(id)
         if HasWord(low, "well fed") then wellFed = true end
         if text:find(use, 1, true) then
             if HasWord(low, "teleport", "returns you to") then travel = true end
-            -- ("Coats a sword or dagger with poison"; not a Steel Weapon Chain, which
+            -- ("Coats a sword or dagger with poison", Forever's mage scrolls "Imbue a staff
+            -- with magic": only when it names a weapon; not a Steel Weapon Chain, which
             -- "attaches a chain to your weapon" for good)
-            if HasWord(low, "weapon", "coats a") and not HasWord(low, "attach") then weapon = true end
-            if weapon and HasWord(low, "to your weapon", "target weapon", "applied to", "coats a") then onWeapon = true end
+            local imbue = HasWord(low, "imbue a") and HasWord(low, "weapon", "staff", "dagger", "sword", "mace", "axe", "polearm")
+            if (imbue or HasWord(low, "weapon", "coats a")) and not HasWord(low, "attach") then weapon = true end
+            if weapon and (imbue or HasWord(low, "to your weapon", "target weapon", "applied to", "coats a")) then onWeapon = true end
             if HasWord(low, "blasts open") then hurts = true end
             -- "Cures 1 poison effect", "Target is cured of diseases", "Removes 1 magic,
             -- curse, poison or disease effect", "cured of bleeds" (Forever's tourniquets),

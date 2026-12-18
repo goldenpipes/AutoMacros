@@ -1,4 +1,4 @@
--- AutoMacros 1.13.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.13.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -181,7 +181,7 @@ end
 --   noComboFallback   Food / Water do not borrow Food & Drink items when out (0.136.0)
 -- ---------------------------------------------------------------------------
 SCHEMA = 2
-CLASSIFIER = 42 -- (40 to 42: the built-in LISTED_ITEMS; 39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
+CLASSIFIER = 43 -- (43: Forever's mage imbue scrolls; 40 to 42: the built-in LISTED_ITEMS; 39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
 
 STYLE_DEFAULTS = {
     glowColor = { 1, 0.15, 0.15, 1 }, glowThickness = 3, glowTexture = "solid",
@@ -818,9 +818,11 @@ CATALOG = {
       set = "food_buff", placeholder = { item = 2680 } },
     { key = "flask", name = "AM_Flask", title = "Flask", empty = "No Flask", label = "flasks",
       set = "flask", placeholder = { item = 13510 } },
-    -- weapon: the macro also applies it to the main hand (off hand with Shift)
+    -- weapon: the macro also applies it to the main hand (off hand with Shift).
+    -- Shaman weapon imbues (WEAPON_SPELLS) come first.
     { key = "weaponbuff", name = "AM_WeaponBuff", title = "Weapon Buff", empty = "No Weapon Buff",
-      label = "weapon stones or oils", set = "weapon_buff", weapon = true, placeholder = { item = 2862 } },
+      label = "weapon stones or oils", set = "weapon_buff", weapon = true, spells = WEAPON_SPELLS,
+      byName = true, spellsFirst = true, autoSpells = true, placeholder = { item = 2862 } },
     -- One button for every class: hearth items and the class's teleport spells.
     -- It took over the mage-only Teleports button (same name in saved data, so
     -- that macro is kept); alias lets "/amac add teleports" still work.

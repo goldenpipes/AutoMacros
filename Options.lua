@@ -70,7 +70,9 @@ function UI.CategoryIcon(e)
         return IconFor({ item = first.id })
     end
     if e.special == "scroll" then return SpellIcon(SCROLL_SPELL) end
-    if (e.kind == "spells" or e.autoSpells) and e.spells and e.spells[1] then return SpellIcon(e.spells[1]) end
+    if e.kind == "spells" and e.spells and e.spells[1] then return SpellIcon(e.spells[1]) end
+    local known = e.autoSpells and KnownSpells(e)[1]   -- (only a spell you know: Weapon Buff is every class's)
+    if known then return known.icon or SpellIcon(known.id) end
     return IconFor(e.placeholder)
 end
 

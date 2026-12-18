@@ -95,3 +95,5 @@ SHIELD_SPELLS = {
     WARLOCK = { 108416 },                          -- Dark Pact
     DEATHKNIGHT = { 48707 },                       -- Anti-Magic Shell
 }
+-- The Weapon Buff button: Shaman weapon imbues.
+WEAPON_SPELLS = { 318038, 33757, 382021 }   -- Flametongue, Windfury, Earthliving

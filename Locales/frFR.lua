@@ -29,6 +29,9 @@ WORDS = {
     ["teleport"] = { "téléport" }, ["returns you to"] = { "vous ramène", "vous renvoie" },
     -- (not a bare "arme": it is in "armure")
     ["weapon"] = { "l'arme", "votre arme", "une arme", "d'arme", "arme de", "armes", "arme tranchante", "arme contondante" }, ["coats a"] = { "enduit" },
+    ["imbue a"] = { "imprègne" },
+    -- (weapon kinds, for "imbue a")
+    ["staff"] = { "bâton" }, ["dagger"] = { "dague" }, ["sword"] = { "épée" }, ["mace"] = { "masse" }, ["axe"] = { "hache" }, ["polearm"] = { "arme d'hast" },
     ["attach"] = { "fixe", "attache" },
     ["to your weapon"] = { "votre arme" },
     ["target weapon"] = { "arme ciblée", "arme cible" },

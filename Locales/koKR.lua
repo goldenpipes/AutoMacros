@@ -36,6 +36,9 @@ WORDS = {
     ["returns you to"] = { "귀환", "이동합니다" },
     ["weapon"] = { "무기" },
     ["coats a"] = { "바릅", "바르" },
+    ["imbue a"] = { "마력을 불어넣어" },
+    -- (weapon kinds, for "imbue a")
+    ["staff"] = { "지팡이" }, ["dagger"] = { "단검" }, ["sword"] = { "검" }, ["mace"] = { "둔기" }, ["axe"] = { "도끼" }, ["polearm"] = { "장창" },
     ["attach"] = { "부착", "사슬" },
     ["to your weapon"] = { "무기에" },
     ["target weapon"] = { "대상 무기" },

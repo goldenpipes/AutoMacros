@@ -29,6 +29,9 @@ WORDS = {
     ["allows you to breathe"] = { "respirar" }, ["allows you to walk"] = { "caminar sobre el agua" },
     ["teleport"] = { "teletransport" }, ["returns you to"] = { "te devuelve", "te lleva de vuelta" },
     ["weapon"] = { "arma" }, ["coats a"] = { "recubre" },
+    ["imbue a"] = { "imbuye" },
+    -- (weapon kinds, for "imbue a")
+    ["staff"] = { "bastón" }, ["dagger"] = { "daga" }, ["sword"] = { "espada" }, ["mace"] = { "maza" }, ["axe"] = { "hacha" }, ["polearm"] = { "arma de asta" },
     ["attach"] = { "fija", "acopla", "una cadena" },
     ["to your weapon"] = { "tu arma" },
     ["target weapon"] = { "arma objetivo", "arma seleccionada" },

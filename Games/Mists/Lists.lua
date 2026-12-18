@@ -95,6 +95,9 @@ SHIELD_SPELLS = {
     DEATHKNIGHT = { 48707 },               -- Anti-Magic Shell
 }
 PET_SHIELDS = { [7812] = true }
+-- The Weapon Buff button: Shaman weapon imbues, rank 1 of each (cast by name, so
+-- your best rank).
+WEAPON_SPELLS = { 8017, 8024, 8033, 8232, 51730 }   -- Rockbiter, Flametongue, Frostbrand, Windfury, Earthliving
 LISTED_ITEMS = {
     [3387] = { "buff_utility", "shield" }, -- Limited Invulnerability Potion
 }
