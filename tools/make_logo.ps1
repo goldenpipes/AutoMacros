@@ -8,10 +8,10 @@
 #   [-Ink white|gold|yellow|parchment|orange|epic] [-Rim white|bronze] [-Layout top|side]
 #   [-BarW 360] [-Box draw] (top layout: a drawn chat box) [-Bg file] [-BgX 0..1]
 # A .tga is saved as uncompressed 32-bit with alpha, which WoW reads: the AddOn
-# List icon is `& .\tools\make_logo.ps1 Media\AutoMacros.tga 64 -Layout icon`
-# (-Layout icon: a simple version for small sizes, Whirlwind and Restore Health on the
-# bar with a potion popped out above, in a dark white-rimmed square).
-param([string]$Out = "docs\logo.png", [int]$Size = 512, [string]$Bg = "tools\logo\background.jpg", [double]$BgX = 0.55, [string]$Ink = "white", [string]$Text = "AutoMacros", [string]$Layout = "top", [int]$BarW = 404, [string]$Font = "Friz Quadrata*", [string]$Box = "", [string]$Rim = "white")
+# List icon is `& .\tools\make_logo.ps1 Media\AutoMacros.tga 64 -Bare -Layout side -Text /amac -Font 'Arial Narrow*' -CapW 406`
+# (transparent, the bar without the meat, /amac left of the popout). -Layout icon is an
+# older small version: Whirlwind and Restore Health with a potion above, in a dark square.
+param([string]$Out = "docs\logo.png", [int]$Size = 512, [string]$Bg = "tools\logo\background.jpg", [double]$BgX = 0.55, [string]$Ink = "white", [string]$Text = "AutoMacros", [string]$Layout = "top", [int]$BarW = 404, [string]$Font = "Friz Quadrata*", [string]$Box = "", [string]$Rim = "white", [switch]$Bare, [int]$CapW = 0)
 
 Add-Type -AssemblyName System.Drawing
 $S = 512   # drawn at 512, scaled to $Size
@@ -51,8 +51,9 @@ if ($Layout -eq "icon") {
 $panel = RoundRect 3 3 506 506 40
 $rect = New-Object System.Drawing.RectangleF 3, 3, 506, 506
 $fill = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, (C 255 32 35 38), (C 255 14 16 18), 90
-$g.FillPath($fill, $panel)
-if ($Bg -and (Test-Path $Bg)) {
+# -Bare: no panel, background or rim (transparent), the bar and text filling the square
+if (-not $Bare) { $g.FillPath($fill, $panel) }
+if (-not $Bare -and $Bg -and (Test-Path $Bg)) {
     # a game screenshot, cropped to a square (centered on $BgX, 0..1 across) and darkened so the bar and text stand out
     $shot = [System.Drawing.Image]::FromFile((Resolve-Path $Bg).Path)
     $side = [Math]::Min($shot.Width, $shot.Height)
@@ -71,18 +72,22 @@ if ($Bg -and (Test-Path $Bg)) {
 # rim: white or bronze (dark edge, main band, thin inner line)
 if ($Rim -eq "bronze") { $rc = @((C 255 42 28 12), (C 255 200 155 60), (C 255 110 79 28)) }
 else { $rc = @((C 255 18 18 20), (C 255 238 238 238), (C 255 140 140 140)) }
-$g.DrawPath((New-Object System.Drawing.Pen $rc[0], 10), $panel)
-$g.DrawPath((New-Object System.Drawing.Pen $rc[1], 5), $panel)
-$g.DrawPath((New-Object System.Drawing.Pen $rc[2], 1.5), (RoundRect 8 8 496 496 36))
+if (-not $Bare) {
+    $g.DrawPath((New-Object System.Drawing.Pen $rc[0], 10), $panel)
+    $g.DrawPath((New-Object System.Drawing.Pen $rc[1], 5), $panel)
+    $g.DrawPath((New-Object System.Drawing.Pen $rc[2], 1.5), (RoundRect 8 8 496 496 36))
+}
 
 # the captured bar, scaled to fit (510 x 455 at the game's own pixels)
 $cap = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot "logo\bar-capture.png"))
 # top: the text across the top, the bar smaller below it; side: text left of the popout
-if ($Layout -eq "top") { $k = $BarW / $cap.Width } else { $k = 440.0 / $cap.Width }
-$cw = $cap.Width * $k; $ch = $cap.Height * $k
+# -CapW: use only the capture's left part (510 = all; 406 leaves out the meat)
+$srcW = $(if ($CapW -gt 0) { $CapW } else { $cap.Width })
+if ($Layout -eq "top") { $k = $BarW / $srcW } elseif ($Bare) { $k = [Math]::Min(506.0 / $srcW, 506.0 / $cap.Height) } else { $k = 440.0 / $srcW }
+$cw = $srcW * $k; $ch = $cap.Height * $k
 $cx = (512 - $cw) / 2
-if ($Layout -eq "top") { $cy = 512 - 16 - $ch } else { $cy = (512 - $ch) / 2 + 8 }
-$g.DrawImage($cap, $cx, $cy, $cw, $ch)
+if ($Layout -eq "top") { $cy = 512 - $(if ($Bare) { 2 } else { 16 }) - $ch } elseif ($Bare) { $cy = (512 - $ch) / 2 } else { $cy = (512 - $ch) / 2 + 8 }
+$g.DrawImage($cap, (New-Object System.Drawing.RectangleF $cx, $cy, $cw, $ch), (New-Object System.Drawing.RectangleF 0, 0, $srcW, $cap.Height), 'Pixel')
 
 # "Auto" / "Macros" in the space above the first three buttons, left of the popout
 # (in the capture: x 6..300, y 6..350; the bar's buttons are 97 px at a 100 px pitch)
@@ -112,7 +117,9 @@ $em = 100
 $lines = $Text -split '\|'
 for ($i = 0; $i -lt $lines.Count; $i++) { $path.AddString($lines[$i], $family, 0, $em, (New-Object System.Drawing.PointF 0, ($em * $i)), $fmt) }
 $b = $path.GetBounds()
-if ($Layout -eq "top") { $areaL = 26; $areaR = 486; $areaT = 26; $areaB = $cy - 2 }
+if ($Layout -eq "top" -and $Bare) { $areaL = 6; $areaR = 506; $areaT = 4; $areaB = $cy + 4 }
+elseif ($Layout -eq "top") { $areaL = 26; $areaR = 486; $areaT = 26; $areaB = $cy - 2 }
+elseif ($Bare) { $areaL = $cx + 4 * $k; $areaR = $cx + 300 * $k; $areaT = $cy + 20 * $k; $areaB = $cy + 344 * $k }
 else { $areaL = 22; $areaR = $cx + 290 * $k; $areaT = 30; $areaB = $cy + 345 * $k }
 $fit = [Math]::Min(($areaR - $areaL) / $b.Width, ($areaB - $areaT) / $b.Height)
 $m0 = New-Object System.Drawing.Drawing2D.Matrix
