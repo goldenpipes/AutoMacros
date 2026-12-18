@@ -229,6 +229,13 @@ Every change is checked against these before it is handed over. Not published an
   (`build_zip.py --root src`), so older tags build too. Releasing = `gh release create`
   as before; the upload follows by itself (watch the Actions tab / `gh run list`).
   Pushing workflow files needed the CLI's `workflow` scope (added 2026-10-27).
+- **Logos (2026-12-18), all from `tools\make_logo.ps1`** (its header has the commands): README logo
+  `docs/logo.png` ("AutoMacros" in white Friz Quadrata over the bar capture, sunset screenshot,
+  white rim). **Anything shown smaller than 40 px uses `-Layout icon`** (Lewis): the CurseForge
+  avatar `releases\AutoMacros-logo.png` (Lewis uploads it) and the AddOn List icon
+  `Media\AutoMacros.tga` (drawn ~16 px there). A transparent "/amac" bar version (-Bare) exists
+  for larger uses. Fonts come from tools\logo (git-ignored; Lewis's game FRIZQT__/ARIALN files
+  are replaced by a font changer, so they are found by the name inside the file).
 - `tools/build_zip.py [--game <game>]` builds release zips (all games, or one game's
   Interface number + Games folder); use it instead of hand-made PowerShell zips. It and
   luacheck.py read the .toc's `\` paths on Linux too.

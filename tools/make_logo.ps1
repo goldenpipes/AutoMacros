@@ -7,11 +7,12 @@
 # Usage: & .\tools\make_logo.ps1 [out.png|out.tga] [size] [-Text "AutoMacros"] (| breaks a line) [-Font "Friz Quadrata*"]
 #   [-Ink white|gold|yellow|parchment|orange|epic] [-Rim white|bronze] [-Layout top|side]
 #   [-BarW 360] [-Box draw] (top layout: a drawn chat box) [-Bg file] [-BgX 0..1]
-# A .tga is saved as uncompressed 32-bit with alpha, which WoW reads: the AddOn
-# List icon is `& .\tools\make_logo.ps1 Media\AutoMacros.tga 64 -Bare -Layout side -Text /amac -Font 'Arial Narrow*' -CapW 406`
-# (transparent, the bar without the meat, /amac left of the popout). -Layout icon is the
-# CurseForge avatar (releases\AutoMacros-logo.png, 512): Whirlwind and Restore Health with a
-# potion above, in a dark white-rimmed square. The default build is the README logo.
+# Three logos: the default build is the README logo (docs/logo.png). Anything shown
+# smaller than 40 px uses -Layout icon (Whirlwind and Restore Health with a potion above,
+# in a dark white-rimmed square): the CurseForge avatar (releases\AutoMacros-logo.png 512)
+# and the AddOn List icon (Media\AutoMacros.tga 64; a .tga is saved as uncompressed 32-bit
+# with alpha, which WoW reads). Larger uses can take the transparent /amac version:
+# -Bare -Layout side -Text /amac -Font 'Arial Narrow*' -CapW 406.
 param([string]$Out = "docs\logo.png", [int]$Size = 512, [string]$Bg = "tools\logo\background.jpg", [double]$BgX = 0.55, [string]$Ink = "white", [string]$Text = "AutoMacros", [string]$Layout = "top", [int]$BarW = 404, [string]$Font = "Friz Quadrata*", [string]$Box = "", [string]$Rim = "white", [switch]$Bare, [int]$CapW = 0)
 
 Add-Type -AssemblyName System.Drawing
