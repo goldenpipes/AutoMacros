@@ -307,6 +307,9 @@ Every change is checked against these before it is handed over. Not published an
 - Lewis: imbuing need not mean a weapon. "imbue a" only counts with a weapon word in the line too (weapon, staff,
   dagger, sword, mace, axe, polearm; each with stems in every Locales file, ko / zh / ru / de / fr / es / pt from memory).
 - Not done: rogue poisons are spells on MoP / retail (not asked). Untested in game.
+- **Released** 2026-12-17 as a **full release** v1.13.1 (Lewis: "push this as a bugfix"; commit c50bb2b; notes: the
+  full changelog); CurseForge upload run 50216033386, file id 10400086, type release. Description updated through
+  the pane and checked on the public page. The pane is often signed out of CurseForge: ask Lewis to sign in.
 
 ## 1.13.0 - swap buttons: last used nearest the button (2026-12-17)
 - Lewis: best first stays the rule; buttons where you swap (trinkets, weapons, seals, aspects, etc.) list
