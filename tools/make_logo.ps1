@@ -8,7 +8,9 @@
 #   [-Ink white|gold|yellow|parchment|orange|epic] [-Rim white|bronze] [-Layout top|side]
 #   [-BarW 360] [-Box draw] (top layout: a drawn chat box) [-Bg file] [-BgX 0..1]
 # A .tga is saved as uncompressed 32-bit with alpha, which WoW reads: the AddOn
-# List icon is `& .\tools\make_logo.ps1 Media\AutoMacros.tga 64`.
+# List icon is `& .\tools\make_logo.ps1 Media\AutoMacros.tga 64 -Layout icon`
+# (-Layout icon: a simple version for small sizes, Whirlwind and Restore Health on the
+# bar with a potion popped out above, in a dark white-rimmed square).
 param([string]$Out = "docs\logo.png", [int]$Size = 512, [string]$Bg = "tools\logo\background.jpg", [double]$BgX = 0.55, [string]$Ink = "white", [string]$Text = "AutoMacros", [string]$Layout = "top", [int]$BarW = 404, [string]$Font = "Friz Quadrata*", [string]$Box = "", [string]$Rim = "white")
 
 Add-Type -AssemblyName System.Drawing
@@ -34,6 +36,17 @@ function RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
     return $p
 }
 
+if ($Layout -eq "icon") {
+    $panel = RoundRect 8 8 496 496 80
+    $g.FillPath((New-Object System.Drawing.SolidBrush (C 255 22 24 27)), $panel)
+    $g.DrawPath((New-Object System.Drawing.Pen (C 255 238 238 238), 16), $panel)
+    $cap = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot "logo\bar-capture.png"))
+    $src = New-Object System.Drawing.RectangleF 205, 252, 201, 200   # Whirlwind, Restore Health, the potion above it
+    $w = 512 - 2 * 44; $k = $w / $src.Width
+    $dw = $src.Width * $k; $dh = $src.Height * $k
+    $g.DrawImage($cap, (New-Object System.Drawing.RectangleF ((512 - $dw) / 2), ((512 - $dh) / 2), $dw, $dh), $src, 'Pixel')
+    $cap.Dispose()
+} else {
 # the panel: the game's dark background, a bronze rim like Forever's windows
 $panel = RoundRect 3 3 506 506 40
 $rect = New-Object System.Drawing.RectangleF 3, 3, 506, 506
@@ -194,6 +207,7 @@ $g.FillPath($gold, $path)
 $g.DrawPath((New-Object System.Drawing.Pen (C 120 255 250 210), 1), $path)
 }
 $cap.Dispose()
+}
 
 $dir = Split-Path -Parent $Out
 if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
