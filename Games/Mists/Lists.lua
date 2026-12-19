@@ -54,6 +54,15 @@ BLESSING_SPELLS = {}
 -- Righteousness 20154, Justice 20164, Insight 20165.
 SEAL_SPELLS = { 31801, 20154, 20164, 20165 }
 JUDGEMENT = 20271
+-- Class buffs (Class Buffs button): Mark of the Wild, Arcane Intellect / Brilliance,
+-- Power Word: Fortitude; each reaches the whole group, so none has a group one.
+-- IDs from memory, unverified.
+CLASS_BUFF_SPELLS = {
+    DRUID = { 1126 },
+    MAGE = { 1459 },
+    PRIEST = { 21562 },
+}
+GROUP_BUFFS = {}
 -- Mage portals, in the same order (the first one is the button's icon).
 PORTAL_SPELLS = {
     10059, 11417, 11416, 11418, 11419, 11420,

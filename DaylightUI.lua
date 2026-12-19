@@ -427,7 +427,12 @@ local function Drawer(keyOf, own)
             UI.PreviewBox(p, "override", DRAWER_SIDE, y)
         else
             local icon = UI.RowIcon("d", key)
-            if icon then UI.Hang(icon, p, y) end
+            if icon then
+                UI.Hang(icon, p, y, function()
+                    local r, s = p:GetRight(), p:GetEffectiveScale()
+                    if r then return r * s, DRAWER_SIDE * s end
+                end)
+            end
         end
         box:SetHeight(y)
         row.amH = y + 6

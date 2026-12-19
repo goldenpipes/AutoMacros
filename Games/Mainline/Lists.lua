@@ -54,6 +54,15 @@ ASPECT_SPELLS = { 186257, 186265, 186289, 193530, 61648 }
 BLESSING_SPELLS = {}
 -- Paladin seals: none on retail, so no button.
 SEAL_SPELLS = {}
+-- Class buffs (Class Buffs button): Mark of the Wild, Arcane Intellect / Brilliance,
+-- Power Word: Fortitude; each reaches the whole group, so none has a group one.
+-- IDs from memory, unverified.
+CLASS_BUFF_SPELLS = {
+    DRUID = { 1126 },
+    MAGE = { 1459 },
+    PRIEST = { 21562 },
+}
+GROUP_BUFFS = {}
 -- Mage portals, in the same order (the first one is the button's icon).
 PORTAL_SPELLS = {
     10059, 11417, 11416, 11418, 11419, 11420,

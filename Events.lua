@@ -260,6 +260,19 @@ end
 -- The old Healthstone button's macro (in each character's own macro tab):
 -- deleted when found, out of combat, a moment after login. Only ours: it makes
 -- or uses a healthstone, or shows the empty-button message.
+-- Portals is part of Hearth/Teleport now: its macro goes, once per character
+-- (once the game has the macros: not while it reports none)
+function RemovePortalsMacro()
+    local db = DB()
+    db.portalsGone = type(db.portalsGone) == "table" and db.portalsGone or {}
+    if db.portalsGone[CharKey()] or InCombatLockdown() or (GetNumMacros and GetNumMacros() == 0) then return end
+    db.portalsGone[CharKey()] = true
+    for _, e in ipairs(CATALOG) do
+        if e.key == "portals" then toDelete[e.key] = e end
+    end
+    Schedule("portals")
+end
+
 function UI.RemoveHealthstoneMacro()
     if InCombatLockdown() then return end
     for _, name in ipairs({ "Healthstone", "No Healthstone" }) do
@@ -437,6 +450,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
                 if not okScrolls then Fail("removing the old scroll macros", errScrolls) end
                 local okHs, errHs = pcall(UI.RemoveHealthstoneMacro)   -- (0.95.0, per character)
                 if not okHs then Fail("removing the old healthstone macro", errHs) end
+                RemovePortalsMacro()
                 SafeCollect()
                 BarSpellsCheck()
                 local ok, err = pcall(RefreshGlow)

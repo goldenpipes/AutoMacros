@@ -448,16 +448,24 @@ function RightClickHint(tip, filling)
     local owner = tip.GetOwner and tip:GetOwner()
     if not owner or owner == UIParent then return end
     local ok, m = pcall(MacroOnButton, owner)
-    local spell = ok and m and rightCast[m.name]
-    if not spell then return end
-    local line = Loc("Right-click: ") .. spell
+    if not (ok and m) then return end
+    local spell = rightCast[m.name]
+    local text, r, g, b
+    if spell then text, r, g, b = RightLine(spell, UsesReagents(m)) end
+    local added = TipLineOnce(tip, text, r, g, b)
+    if added and not filling then tip:Show() end   -- see CleanTooltip
+end
+
+-- Adds line to tip unless it is there already; true when added.
+function TipLineOnce(tip, line, r, g, b)
+    if not line then return false end
     for i = 1, tip:NumLines() do
         local fs = TipLine(tip, i)
         local text = fs and fs:GetText()
-        if Readable(text) and text == line then return end
+        if Readable(text) and text == line then return false end
     end
-    tip:AddLine(line, 0.25, 1, 0.25)
-    if not filling then tip:Show() end   -- see CleanTooltip
+    tip:AddLine(line, r, g, b)
+    return true
 end
 
 if GameTooltip then

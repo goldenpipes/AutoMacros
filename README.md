@@ -13,6 +13,14 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.14.0** (2026-12-18)
+- **Item order** for each button: best first or last, lowest or highest count first, or last used first.
+- **Automatic** item order: of items that are as good as each other, the button uses up the smallest stack first.
+- **Hearth/Teleport** holds every teleport; mages right-click one for its portal. Its icon sits in the teleport's
+  corner with your reagent count (gray when you can't cast it).
+- **Class Buffs** for Druids, Mages and Priests: left-click your target, right-click the group buff.
+- **Popout direction** (was Opens): the preview in a button's drawer now opens the same way.
+
 **1.13.1** (2026-12-17)
 - **Weapon Buff** lists Shaman weapon imbues (Rockbiter, Flametongue, Frostbrand, Windfury) and Forever's mage imbue
   scrolls.
@@ -156,7 +164,7 @@ you like: no extra bar to place, unlike AutoBar.
 
 | Recovery | Food & drink | Buffs and debuffs | Utility | Gear | Class | Group |
 |---|---|---|---|---|---|---|
-| Restore Health | Food | Agility, Intellect, Stamina, Strength, Spirit | Hearth/Teleport | Trinket 1, Trinket 2 (use it; swap trinkets in the popout) | Mage portals | Raid Marker (left-click marks your target, right-click places it on the ground; pings too) |
+| Restore Health | Food | Agility, Intellect, Stamina, Strength, Spirit | Hearth/Teleport | Trinket 1, Trinket 2 (use it; swap trinkets in the popout) | Class Buffs (Druid, Mage, Priest) | Raid Marker (left-click marks your target, right-click places it on the ground; pings too) |
 | Restore Mana | Water | Armor, Resistance, Haste, Spell Power | Quest Item | Weapon Swap (two-hander, or one-hander and shield / second weapon) | Mage Comprehend scrolls |  |
 | Rage Potion | Food & Drink | Other Buffs | Explosives | Main Hand (swaps between your last two main-hand weapons) | Warlock Summon Demon |  |
 | Bandage | Buff Food | Flask | Professions | Ranged Weapon (swaps between two wands, bows, guns or relics) | Hunter Aspects |  |

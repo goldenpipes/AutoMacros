@@ -716,7 +716,7 @@ function UI.BuildButtonRows(parent, item, x, y, pw, refreshers)
                     d:SetPoint("TOPLEFT", box, "TOPLEFT", 5, -at)
                     d:Show()
                     d.list.amRefresh()
-                    UI.Hang(c.icon, d, d.amH - 8)
+                    UI.Hang(c.icon, d, d.amH - 8, UI.ColumnLeftOf(d.list))
                     at = at + d.amH + 6
                 end
             elseif d then
@@ -788,7 +788,7 @@ function UI.BuildEUIButtonRows(parent, item, y, pw, tx, Native, refreshers)
             local dh = math.max(UI.DRAWER_MIN, -bottom)
             list:SetHeight(dh)
             refreshers[#refreshers + 1] = function() if list.amRefresh then list.amRefresh() end end
-            UI.Hang(icon, list, dh - 4)
+            UI.Hang(icon, list, dh - 4, UI.ColumnLeftOf(list))
             y = y - dh - 10
         end
     end

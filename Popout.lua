@@ -48,8 +48,8 @@ POPOUT_CLICKS = { { key = "useset", label = "Use and set" }, { key = "set", labe
     { key = "use", label = "Use only" } }
 -- The On-Click Action: what clicking an item in a popout does. Button m's own
 -- choice (db.popClick[key], on the Buttons page), else the Popout page's
--- (db.popoutClick). Gear swaps and Raid Marker always act on the click.
-FIXED_CLICK = { trinket = true, weapons = true, mainhand = true, icons = true }
+-- (db.popoutClick). Gear swaps, Raid Marker and Hearth/Teleport always act on the click.
+FIXED_CLICK = { trinket = true, weapons = true, mainhand = true, icons = true, travel = true }
 function FixedClick(m)
     return m ~= nil and FIXED_CLICK[m.kind] == true
 end
@@ -106,6 +106,7 @@ end
 -- its link. An item, tried in order: its real bag slot (exactly what the bag
 -- shows), then by item ID, then by link.
 function ShowEntryTooltip(owner, id, loc, isSpell)
+    if id == nil then return end   -- (an item not drawn yet: nothing to show)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     local function filled()
         return GameTooltip.NumLines and GameTooltip:NumLines() > 0
@@ -344,7 +345,7 @@ function Entry(f, i)
             GameTooltip:AddLine(POPOUT_CLICK_TIPS[PopoutClick(self.flyout.macro)], 0.7, 0.7, 0.7)
         end
         if self.greater then
-            GameTooltip:AddLine("Right-click: " .. self.greater, 0.25, 1, 0.25)
+            GameTooltip:AddLine(RightLine(self.greater, UsesReagents(self.flyout.macro)))
         end
         GameTooltip:AddLine("Ctrl+click keeps the popout open (or the pin at its end)", 0.5, 0.5, 0.5, true)
         GameTooltip:Show()
@@ -648,6 +649,8 @@ function WrapButton(b)
     local ok = pcall(SecureHandlerWrapScript, b, "OnEnter", secureHeader, "local id = " .. id .. "\n" .. OPEN_SNIPPET)
     if not ok then return nil end
     wrapped[b], wrappedList[id] = id, b
+    -- (hooked after the wrap, so it runs after the snippet; a client may drop hooks put on before it)
+    pcall(b.HookScript, b, "OnEnter", OnButtonEnter)
     return id
 end
 
@@ -759,7 +762,7 @@ function PrepareSecure()
                     end
                     hd:SetAttribute("t" .. key, t)
                     hd:SetAttribute("v" .. key, v)
-                    hd:SetAttribute("g" .. key, (t == "spell" and (m.greater or m.rightSpell)) and RightSpell(m, it.pick or v) or nil)
+                    hd:SetAttribute("g" .. key, t == "spell" and RightFor(m, it, v) or nil)
                     -- (used even on "Set only": lures, Clear; and every Raid Marker
                     -- entry, so picking a marker always puts it on at once)
                     hd:SetAttribute("u" .. key, (it.noPick or m.kind == "icons") and true or nil)
@@ -843,6 +846,90 @@ function ShowSchool(e, id)
     e.school:Show()
 end
 
+-- What a right-click on item e casts (a teleport's portal, a Greater Blessing,
+-- a group buff), as a small icon in its bottom-right quarter, with how many
+-- casts your reagents allow (Rune of Portals, Arcane Powder ...); gray with a
+-- red glow when out of them (OutOfReagents); name nil: none.
+function ShowRightIcon(e, name, reagents)
+    if not name then
+        if e.rightIcon then e.rightIcon:Hide() e.rightBack:Hide() e.rightCount:Hide() e.rightGlow:Hide() end
+        return
+    end
+    if not e.rightIcon then
+        local back = e:CreateTexture(nil, "OVERLAY", nil, 6)
+        back:SetColorTexture(0, 0, 0, 1)
+        back:SetPoint("TOPLEFT", e, "CENTER", 0, 0)
+        back:SetPoint("BOTTOMRIGHT", e, "BOTTOMRIGHT", -1, 1)
+        local tex = e:CreateTexture(nil, "OVERLAY", nil, 7)
+        tex:SetPoint("TOPLEFT", back, "TOPLEFT", 1, -1)
+        tex:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", -1, 1)
+        tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local ok, fs = pcall(e.CreateFontString, e, nil, "OVERLAY", "NumberFontNormalSmall")
+        if not ok or not fs then fs = e:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") end
+        fs:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", 0, 1)
+        local glow = e:CreateTexture(nil, "OVERLAY", nil, 5)
+        glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+        glow:SetBlendMode("ADD")
+        glow:SetVertexColor(1, 0.1, 0.1)
+        glow:SetPoint("TOPLEFT", back, "TOPLEFT", -6, 6)
+        glow:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", 6, -6)
+        e.rightIcon, e.rightBack, e.rightCount, e.rightGlow = tex, back, fs, glow
+    end
+    local casts = reagents and SpellCasts(name)
+    e.rightCount:SetText(casts and casts > 0 and tostring(casts) or "")
+    e.rightCount:Show()
+    local _, id = KnowsSpellName(name)
+    e.rightIcon:SetTexture(id and SpellIcon(id) or SpellIcon(name))
+    local usable = SpellUsable(name)
+    local out = reagents and not usable and (casts or 0) == 0   -- (OutOfReagents, without asking twice)
+    pcall(e.rightIcon.SetDesaturated, e.rightIcon, out or not usable)
+    e.rightGlow:SetShown(out)
+    e.rightIcon:Show()
+    e.rightBack:Show()
+end
+
+-- Whether button m's right-click spells take reagents (portals, Greater
+-- Blessings, group buffs; not Judgement, Conjure Water).
+function UsesReagents(m)
+    return m ~= nil and (m.kind == "travel" or m.greater ~= nil)
+end
+
+-- Spell name can't be cast and your reagents allow no casts.
+function OutOfReagents(name)
+    return not SpellUsable(name) and (SpellCasts(name) or 0) == 0
+end
+
+-- The tooltip line for a right-click that casts spell name, with its reagent
+-- count when it takes reagents; red when out of them. Returns text, r, g, b.
+function RightLine(name, reagents)
+    local line = Loc("Right-click: ") .. name
+    if not reagents then return line, 0.25, 1, 0.25 end
+    local casts = SpellCasts(name)
+    if casts and casts > 0 then return line .. " (" .. casts .. " " .. Loc("reagents") .. ")", 0.25, 1, 0.25 end
+    if OutOfReagents(name) then return line .. " (" .. Loc("out of reagents") .. ")", 1, 0.25, 0.25 end
+    return line, 0.25, 1, 0.25
+end
+
+-- How many casts of spell name your reagents allow (as an action button shows);
+-- nil when the client can't tell. 0 also for spells without reagents.
+function SpellCasts(name)
+    local get = (C_Spell and C_Spell.GetSpellCastCount) or GetSpellCount
+    if not get then return nil end
+    local ok, n = pcall(get, name)
+    if not ok or not Readable(n) then return nil end
+    return tonumber(n)
+end
+
+-- Whether spell name can be cast now as far as the game says (reagents, mana);
+-- true when the client can't tell.
+function SpellUsable(name)
+    local check = (C_Spell and C_Spell.IsSpellUsable) or IsUsableSpell
+    if not check then return true end
+    local ok, usable = pcall(check, name)
+    if not ok or not Readable(usable) then return true end
+    return usable and true or false
+end
+
 -- Draws item e as weapon id (Main Hand / Ranged Weapon), one not held.
 function DrawWeapon(e, m, id)
     e.itemID, e.pick, e.loc = id, id, lastLocs[id]
@@ -887,7 +974,7 @@ function OpenFlyoutItems(f, p, list, m, chosen)
         e.noPick = it.noPick     -- (a lure: used, never the button's item)
         e.lure = it.noPick and it.macro ~= nil
         e.tip = it.tip
-        e.greater = (isSpell and (m.greater or m.rightSpell)) and RightSpell(m, it.pick or SpellName(it.id)) or nil
+        e.greater = isSpell and RightFor(m, it, SpellName(it.id)) or nil
         e.label = it.name   -- (icons buttons: no item or spell behind it)
         if it.texture or it.atlas then
             local okAtlas = it.atlas and pcall(e.icon.SetAtlas, e.icon, it.atlas)
@@ -903,6 +990,7 @@ function OpenFlyoutItems(f, p, list, m, chosen)
             e.count:SetText((count and count > 1) and tostring(count) or "")
         end
         ShowSchool(e, m.kind == "mainhand" and m.slot == 18 and it.id or nil)
+        ShowRightIcon(e, e.greater, UsesReagents(m))
         -- highlighted border: the one in use (trinkets, Weapon Swap: the one worn)
         -- (none on Raid Marker: its popout is a palette, not a choice of item)
         e.selected = (((e.pick == chosen) and not e.noPick) or it.worn == true) and m.kind ~= "icons"
@@ -1175,7 +1263,8 @@ end
 function HookButton(b)
     if hooked[b] then return end
     hooked[b] = true
-    pcall(b.HookScript, b, "OnEnter", OnButtonEnter)
+    -- (wrapped buttons get their own hook, put on after the wrap: WrapButton)
+    pcall(b.HookScript, b, "OnEnter", function(self) if not wrapped[self] then OnButtonEnter(self) end end)
 end
 
 function ArrowFor(button)
@@ -1340,6 +1429,10 @@ function CountdownText(left)
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
 
+-- The frame strata one step above each.
+STRATA_ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN",
+    FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN_DIALOG" }
+
 -- One small mark (icon + seconds left under it) per bar button and corner.
 function BandageMark(store, b, corner, icon, expires)
     local f = store[b]
@@ -1361,7 +1454,8 @@ function BandageMark(store, b, corner, icon, expires)
         store[b] = f
     end
     local size = b:GetWidth() * BANDAGE_MARK_SIZE
-    f:SetFrameStrata(b:GetFrameStrata())
+    -- (a strata above the bar's, so neighbouring buttons and their text never cover it)
+    f:SetFrameStrata(STRATA_ABOVE[b:GetFrameStrata()] or "HIGH")
     f:SetFrameLevel(b:GetFrameLevel() + 6)
     f:SetScale(b:GetEffectiveScale() / UIParent:GetEffectiveScale())
     f:SetSize(size, size)

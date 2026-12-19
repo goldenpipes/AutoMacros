@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.13.1.**
+- **Current version: 1.14.0.**
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -237,7 +237,8 @@ Every change is checked against these before it is handed over. Not published an
     `-Bare -Layout side -Text /amac -Font 'Arial Narrow*' -CapW 406`.
   - **B = under 40 px**: `-Layout icon` (Whirlwind and Restore Health with a potion above, dark
     white-rimmed square). The AddOn List icon `Media\AutoMacros.tga` (drawn ~16 px there).
-  - CurseForge avatar `releases\AutoMacros-logo.png` (Lewis uploads it by hand).
+  - CurseForge avatar = C (Lewis's choice, 2026-12-18): `releases\AutoMacros-avatar-amac.png`
+    (512, Lewis uploads it by hand on the project's General tab). `releases\AutoMacros-logo.png` is B.
   - Fonts come from tools\logo (git-ignored; Lewis's game FRIZQT__/ARIALN files are replaced by a font changer, so they are found by the name inside the file).
 - `tools/build_zip.py [--game <game>]` builds release zips (all games, or one game's
   Interface number + Games folder); use it instead of hand-made PowerShell zips. It and
@@ -300,6 +301,93 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.14.0 - Item order choices; drawer preview follows its direction (2026-12-18)
+- Started as 1.13.2 (the preview fix below), made 1.14.0 when Lewis asked for more orders. Lewis: Opens ->
+  **Popout direction**; Popout order -> **Item order** with best first / best last / lowest count / highest count / last
+  used ("first" = nearest the button). `PopOrder(m)` (Core) = db.popOrder[key] best / worst / low / high / last, else
+  CATALOG lastFirst; LastFirst = PopOrder == "last". Count orders only where `HasCounts(m)` (not spells / collection /
+  icons). `SortPopout(m)` (Update.lua, in LeaveOutOwn after bestPick, so the button's own pick is unchanged) sorts a
+  copy; count orders set `countOrder` (reset in UpdateCore) so ScheduledUpdate never skips a bag-only update. In combat
+  the lists stay as they were.
+- Lewis: an Automatic order with weights; his case: two food buffs that both give 15 stamina, 1 of one and 20 of the
+  other -> use the 1 first (bag space). `AutoOrder(list, made)` (Update.lua, set branch of UpdateCore before Chosen, so
+  it also decides what the button uses): made rank, then required level (score / 1e7 = "as good as each other"), then
+  smallest stack, then score. PopOrder "auto" only for set buttons that aren't your own (`m.set and not m.order`);
+  sets countOrder. Default stays Best first (house rule 2). Same required level is my proxy for "does the same
+  thing": tooltip numbers aren't compared.
+- Lewis: Hearth/Teleport = Use only, never reordered; Hearth, then teleports, then items, then gear (TravelOptions);
+  mage teleports: left teleport, right portal (`PortalFor(name)`: the PORTAL_SPELLS entry whose name after ": " is the
+  same place, known); unpaired known portals listed too (isPortal). Portals button retired (`retired`, HiddenButton;
+  `RemovePortalsMacro` in the 3 s login step, db.portalsGone[char]). FIXED_CLICK travel, HasOrder false; the button is
+  always list[1]. `RightFor(m, it, name)` = what right-click on an entry casts (travel it.portal, else RightSpell).
+- Lewis: Shift for portals only, then "every button that has that shift mod need" (Blessings -> Greater).
+  `AltList(m, list)` (travel or m.greater); PrepareSecure writes pn/pw/ph/px/py + pex/pey/pv per item from a second
+  FlyoutPlan; OPEN_SNIPPET sets flyout attribute "portals" when Shift is down (not when Shift is "Show with") and
+  refills when it changed; FILL_SNIPPET uses the p* keys; OpenFlyout draws prepared[id].portals. Bar tooltip:
+  `altHint` line ("Hold Shift: ..."), `TipLineOnce`. No buff-spell button exists (Lewis asked about Mark / Gift of
+  the Wild): the Buffs button is items only. Untested in game.
+- **Shift mode removed** (Lewis, same day: "shift is useless if we can just do left/right click"): AltList, AltHint,
+  altHint, the p* header attributes and the snippets' "portals" branch are gone; FILL / OPEN_SNIPPET are 1.13.1's
+  again. Right-click (RightFor -> g<id>_<i> / spell2) stays. The notes above on the Shift mode are history.
+- Lewis: the portal's icon on its teleport, then "show the number of reagents". `ShowRightIcon(e, e.greater)`
+  (Popout.lua, from OpenFlyoutItems): a black-backed icon in the item's bottom-right quarter for any entry with a
+  right-click (portals, Greater Blessings, group buffs), count = `SpellCasts(name)` (C_Spell.GetSpellCastCount /
+  GetSpellCount, as action buttons show; blank at 0), gray when not `SpellUsable(name)` (C_Spell.IsSpellUsable /
+  IsUsableSpell). Simulator: grays the other faction's portals, counts no reagents. Count untested in game.
+- Lewis: reagent count on the tooltip, red glow when out. `RightLine(name, reagents)` (Popout.lua) = the "Right-click:"
+  line + " (N reagents)" / red "(out of reagents)" (`OutOfReagents` = not usable and 0 casts); used by the entry
+  tooltip and RightClickHint. `UsesReagents(m)` = travel or m.greater (not Judgement / Conjure Water). The corner icon
+  gets an ADD UI-ActionButton-Border glow in red (`e.rightGlow`) when out. Not checked in the simulator.
+- Optimization pass before release (Lewis: "optimize and push"): AutoOrder / SortPopout count each entry once
+  before sorting (CountOf was a pcall'd GetItemCount per compare); PortalFor builds `portalByPlace` once per update
+  (ForgetSpells empties it); ShowRightIcon asks SpellCasts / SpellUsable once. No behavior change intended.
+- **Every spell ID checked** (Lewis, 2026-12-18): all Games\*\Lists.lua tables + Core / Macros / Popout / Companion
+  IDs against each game's SpellName table from wago.tools (`/db2/SpellName/csv?build=<version>`, versions from
+  `/api/builds`: wowf, wow_classic_era, wow_anniversary, wow_classic, wow). All names right, so the "IDs from memory"
+  notes are settled. Missing only on MoP / retail: old ranks (CREATE_HS, CONJURE_GEM), Poisons 2842, Sense Undead /
+  Demons (harmless). On MoP 1463 is Incanter's Ward, on retail 2656 Mining Journal. FACTION_SPELLS: city ones match
+  MoP's SkillLineAbility race masks, the paired Shattrath / Tol Barad / Vale ones Wowhead MoP's "Faction:" line.
+  Retail's race masks cover every race (useless for this).
+- **Every item ID checked** too (same day): CATALOG placeholders, HEARTHSTONE, DEMO_ITEMS, COOKING_FISH, LOCK_SKILL,
+  KEY_SKILL and the Lists' HS_RANK / MANA_GEM_RANK / WATER_RANK / FOOD_RANK / LISTED_ITEMS / QUEST_ITEMS / WEAPON_TOOLS,
+  against wago.tools ItemSparse (`Display_lang`) per game: all right. Forever's client table lacks some items the server
+  sends (Carrot on a Stick 11122, Bug Catching Net 213562, Empty Bait Cage 211272): checked on Wowhead Forever's XML.
+  Renamed there, same item: 2454 = Elixir of Minor Strength on Forever (Lion's Strength elsewhere).
+- Lewis: warlock Shields were empty on Lenneth (only the Imp known, so no Sacrifice / Shadow Ward yet); "add demon skin":
+  SHIELD_SPELLS WARLOCK + Demon Skin 687, Demon Armor 706 (Forever, Era, TBC; TBC + Fel Armor 28176; IDs from memory).
+- Lewis (screenshot): the mini cooldown mark was covered by the button above. BandageMark's frame now uses
+  `STRATA_ABOVE[button strata]` (Popout.lua) instead of the button's own strata.
+- Lewis: the other faction's teleports / portals must never show. `FACTION_SPELLS` (Core.lua, spell ID -> "Alliance" /
+  "Horde", every game's city teleports + portals, IDs from memory; neutral cities not listed) + `FactionSpellOK(id)`
+  (UnitFactionGroup; Neutral Pandaren keep all) in KnownSpells, PortalFor and TravelOptions' portal loop. Simulator
+  (Horde): Astral Recall, Moonglade, Orgrimmar / Undercity / Thunder Bluff only.
+- Lewis: Class Buffs as its own button with the Shift mode. CATALOG `classbuffs` (AM_ClassBuff, kind spells, byName,
+  autoSpells, `greater = GROUP_BUFFS`, `altHint`, needs = the class has a list), Class group. Per game Lists
+  CLASS_BUFF_SPELLS[class] / GROUP_BUFFS: vanilla MotW 1126 -> 21849, AI 1459 -> 23028, PWF 1243 -> 21562, Divine
+  Spirit 14752 -> 27681, Shadow Protection 976 -> 27683; MoP / retail MotW 1126, AI 1459, PWF 21562, no group ones.
+  **From memory: Wowhead answers scripts with 202 (bot check) now.** Left out (asked Lewis): Thorns, Amplify / Dampen
+  Magic (single target only). `AltHint(m)` = portals text for travel, else m.altHint.
+- Simulator (Troll Mage, level 60): IsPlayerSpell / IsSpellKnown say false for every spell ID (Teleport: Stormwind too),
+  C_Spell.GetSpellInfo(name) answers (AI by name -> 10157, rank 5). So `KnownSpells` also counts a listed ID whose
+  name is known (KnowsSpellName); a real client may answer false for a lower rank too. Class Buffs macro then came out
+  "#showtooltip Arcane Intellect / /cast [btn:2] Arcane Brilliance; Arcane Intellect", bar tooltip "Right-click:
+  Arcane Brilliance". Popout icons were blank in the simulator (1.13.1 too): it **drops HookScript hooks put on
+  before SecureHandlerWrapScript**, so OnButtonEnter never ran. WrapButton now hooks OnButtonEnter after the wrap;
+  HookButton's earlier hook skips wrapped buttons (no double draw in game). Hovering the undrawn items had called
+  ShowEntryTooltip with id nil (now returns). Simulator: Game State > Character picks faction / race / class; Fit shows the whole screen.
+- Simulator scenarios: Game State > "Export or load JSON" exports the scenario (player, equipment, actions, macros,
+  `spellbook.skillLines[].spells`); edit and load it back ("Mage travel test" = Solo + teleports / portals / Arcane
+  Brilliance, saved in that browser). Its name lookups answer for **every** spell (a Troll Mage "knew" Astral Recall),
+  so known-spell lists there come out too long. Read a popout from the console: AutoMacrosSecure attributes
+  n<id>, t / v / g<id>_<i>, pn<id>, pv<id>_<i> (the addon table isn't global). Mage travel came out right: teleports
+  with right-click = the same city's portal (none for Astral Recall / Moonglade).
+- Lewis: the drawer's popout preview hung down from the icon always, and changing Opens didn't change it. UI.LayoutHang
+  now uses `UI.HangDir(e)` (UI.DirShown, else up): up = icon under its items (b.Place drop (room + used) / 2),
+  down as before, left / right = a row beside the icon in the preview column, as many items as fit, the pair centered
+  there (b.Place(drop, dx); UI.Hang's 4th arg edge() = the column's right edge and width in screen px,
+  `UI.ColumnLeftOf(f)` on Blizzard's and EllesmereUI's pages, the box on DaylightUI's). Lewis wasn't sure how left /
+  right should look; this was my pick. Untested in game.
 
 ## 1.13.1 - Shaman imbues on Weapon Buff (2026-12-17)
 - Lewis: shaman weapon buffs don't show on Weapon Buff. CATALOG weaponbuff gets `spells = WEAPON_SPELLS` (per game

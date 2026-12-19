@@ -381,7 +381,7 @@ UI.BUTTON_GROUPS = {
     { name = "Utility", keys = { "travel", "questitem", "explosives", "professions", "tracking", "utility",
         "openable", "fishing", "camping", "offhand", "companion", "mount" } },
     { name = "Gear", keys = { "trinket1", "trinket2", "weaponswap", "mainhand", "ranged" } },
-    { name = "Class", keys = { "portals", "comprehend", "pets", "aspects", "blessings", "seals", "shields" } },
+    { name = "Class", keys = { "comprehend", "pets", "aspects", "blessings", "classbuffs", "seals", "shields" } },
     { name = "Group", keys = { "marker" } },
 }
 
@@ -678,11 +678,21 @@ function UI.OwnSetting(item, dbKey, read, write, after)
     return item
 end
 
--- what "best" is called: your own buttons keep the order you gave them
+-- "first" = nearest the button. Your own buttons keep the order you gave them;
+-- counts only where it lists items.
 function UI.OrderChoices()
     local e = UI.PopoutEntry()
-    return { { key = "best", label = (e and e.custom) and "Your order" or "Best first" },
-        { key = "last", label = "Last used first" } }
+    local own = e and e.custom
+    local list = {}
+    if e and e.set and not own then list[1] = { key = "auto", label = "Automatic" } end
+    list[#list + 1] = { key = "best", label = own and "Your order" or "Best first" }
+    list[#list + 1] = { key = "worst", label = own and "Your order, reversed" or "Best last" }
+    if not e or HasCounts(e) then
+        list[#list + 1] = { key = "low", label = "Lowest count first" }
+        list[#list + 1] = { key = "high", label = "Highest count first" }
+    end
+    list[#list + 1] = { key = "last", label = "Last used first" }
+    return list
 end
 
 -- the picked button's own popout settings. Each shows what
@@ -692,7 +702,7 @@ function UI.OwnPopoutItems()
         return function() local e = UI.PopoutEntry(); return e ~= nil and test(e) end
     end
     return {
-        UI.OwnSetting({ type = "choice", label = "Opens", list = function() return UI.DIR_CHOICES end },
+        UI.OwnSetting({ type = "choice", label = "Popout direction", list = function() return UI.DIR_CHOICES end },
             "popDir", function(e) return POPOUT.Chosen(e) end,
             function(v) return (v ~= "auto") and v or nil end),
         -- what a click on an item in it does
@@ -703,9 +713,9 @@ function UI.OwnPopoutItems()
         { type = "text", height = 30, when = picked(FixedClick),
             text = function() return "On-Click Action: Use only. A click in this popout always acts right away." end },
         -- which item is nearest the button
-        UI.OwnSetting({ type = "choice", label = "Popout order", list = UI.OrderChoices, when = picked(HasOrder) },
-            "popOrder", function(e) return LastFirst(e) and "last" or "best" end,
-            function(v, e) return ((v == "last") ~= (e.lastFirst == true)) and v or nil end),
+        UI.OwnSetting({ type = "choice", label = "Item order", list = UI.OrderChoices, when = picked(HasOrder) },
+            "popOrder", function(e) return PopOrder(e) end,
+            function(v, e) return (v ~= (e.lastFirst == true and "last" or "best")) and v or nil end),
         -- its own Mini cooldowns, only on the buttons that have them
         UI.OwnSetting({ type = "toggle", label = "Mini cooldowns",
                 when = picked(function(e) return MINI_BUTTONS[e.key] == true end) },
@@ -899,13 +909,13 @@ function UI.RowIcon(slot, key, parent)
         if not UI.openKeys[key] and b.dropped then b.Place(0) end
         UI.QueueIcons()
     end
-    -- drop: how far under its place on the row (UI.LayoutHang)
-    function b.Place(drop)
+    -- drop: how far under its place on the row, dx: to the right (UI.LayoutHang)
+    function b.Place(drop, dx)
         b.dropped = drop > 0
         if b.hang and not UI.openKeys[key] then b.hang.laid = nil end
         local at = b.at
         b:SetFrameLevel((b:GetParent():GetFrameLevel() or 1) + 10)   -- (over its drawer)
-        BLIZZ_ART.Point(b, at[1], at[2], at[3], at[4], at[5] - drop)
+        BLIZZ_ART.Point(b, at[1], at[2], at[3], at[4] + (dx or 0), at[5] - drop)
     end
     function b.Update()
         local e = UI.EntryFor(key)
@@ -941,10 +951,11 @@ function UI.RowIcon(slot, key, parent)
     return b
 end
 
--- Shows button b's popout hanging under its icon, in host (the open drawer), at
--- most room high: as many of its items as fit, in scale to the icon. The two
--- together sit in the middle of the row and its drawer.
-function UI.Hang(b, host, room)
+-- Shows button b's popout beside its icon the way it opens, in host (the open
+-- drawer), at most room high (under the icon's row), sideways in the column edge()
+-- gives (its right edge and width, screen px): as many of its items as fit, in scale to the icon. The
+-- two together sit in the middle of the row and its drawer.
+function UI.Hang(b, host, room, edge)
     local was = host.amIcon
     if was and was ~= b and was.hang and was.hang:GetParent() == host then was.hang:Hide() end
     host.amIcon = b
@@ -958,7 +969,9 @@ function UI.Hang(b, host, room)
         b.hang = h
     end
     -- (there already: what it shows changes with the icon, b.Update)
-    if h.laid and h.laid == host:GetEffectiveScale() and h.room == room and h:GetParent() == host and h:IsShown() then
+    h.edge = edge
+    if h.laid and h.laid == host:GetEffectiveScale() and h.room == room and h.dir == UI.HangDir(b.entry)
+        and h:GetParent() == host and h:IsShown() then
         return
     end
     h:SetParent(host)
@@ -971,6 +984,19 @@ function UI.Hang(b, host, room)
     UI.LayoutHang(b)
 end
 
+-- the way button e's preview opens: as on your bars, else up
+function UI.HangDir(e)
+    return e and UI.DirShown(e) or "up"
+end
+
+-- edge() for UI.Hang: the column left of frame f (UI.DRAWER_SIDE wide)
+function UI.ColumnLeftOf(f)
+    return function()
+        local l, s = f:GetLeft(), f:GetEffectiveScale()
+        if l then return l * s, UI.DRAWER_SIDE * s end
+    end
+end
+
 function UI.LayoutHang(b)
     local h, e = b.hang, b.entry
     if not (h and e) then return end
@@ -980,13 +1006,23 @@ function UI.LayoutHang(b)
     h.btn:SetSize(bw, bw)
     h.btn:ClearAllPoints()
     h.btn:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-    local used = h.room
+    local dir = UI.HangDir(e)
+    local across = dir == "left" or dir == "right"
+    h.dir = dir
+    -- sideways: the column's width and right edge, in the host's units
+    local host = h:GetParent()
+    local hs = host:GetEffectiveScale()
+    local colR, colW
+    if h.edge then colR, colW = h.edge() end
+    colR, colW = colR and colR / hs, (colW or UI.DRAWER_SIDE * hs) / hs
+    local iconW = b:GetWidth() * b:GetEffectiveScale() / hs
+    local used, wide = h.room, 0
     local ok, err = pcall(UI.WithLook, e, function()
         local pop, a = h.pop, h.arrow
         local shown = UI.DemoPopout(e)
         UI.FillDemo(pop, shown)
         if a then
-            a.dir = "down"
+            a.dir = dir
             a:Show()
             StyleArrow(a)
         end
@@ -994,16 +1030,35 @@ function UI.LayoutHang(b)
         for i = 1, #shown do StyleEntry(pop.items[i]) end
         local n = #shown
         while true do
-            local plan = FlyoutPlan(pop, n, h.btn, a, "down")
-            used = (plan.h - (plan.y or 0)) * scale
-            if n <= 1 or used <= h.room then break end
+            local plan = FlyoutPlan(pop, n, h.btn, a, dir)
+            if across then
+                wide = (plan.w + math.abs(plan.x or 0)) * scale
+                if n <= 1 or iconW + wide <= colW then break end
+            else
+                used = (plan.h + math.abs(plan.y or 0)) * scale
+                if n <= 1 or used <= h.room then break end
+            end
             n = n - 1
         end
         for i = n + 1, #shown do pop.items[i]:Hide() end
-        LayoutFlyout(pop, pop.items, n, h.btn, a, "down")
+        LayoutFlyout(pop, pop.items, n, h.btn, a, dir)
     end)
     h:SetScale(scale)
-    b.Place(math.max(0, (h.room - used) / 2))
+    if across then
+        -- the icon and its row in the middle of the column, level with the drawer's middle
+        local dx = 0
+        b.Place(0)
+        local left = b:GetLeft()
+        if colR and left then
+            local want = colR - colW + (colW - iconW - wide) / 2 + (dir == "left" and wide or 0)
+            dx = want - left * b:GetEffectiveScale() / hs
+        end
+        b.Place(math.max(0, h.room / 2), dx)
+    elseif dir == "up" then
+        b.Place(math.max(0, (h.room + used) / 2))   -- (the items above it)
+    else
+        b.Place(math.max(0, (h.room - used) / 2))
+    end
     if b.dirTab then b.dirTab:Hide() end   -- (the popout shows its own)
     h.laid = h:GetParent():GetEffectiveScale()
     if not ok then Fail("options preview", err) end

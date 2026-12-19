@@ -4,6 +4,44 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.14.0 - 2026-12-18
+
+### Added
+- **Item order** (in each button's drawer on the Buttons page, was Popout order) has more choices: Best first,
+  Best last, Lowest count first, Highest count first and Last used first. First means nearest the button. The count
+  orders only show for buttons that list items. They only sort the popout: the button itself still uses the best item.
+- **Item order: Automatic** (for item buttons such as Food, Health or the buffs): best first, but of items that are
+  as good as each other (the same required level) the smallest stack comes first, and the button uses it. Use up the
+  last one of a kind and free a bag slot. Off until you pick it.
+- **Hearth/Teleport** lists your Hearthstone, then every teleport you know, then your other travel items and gear.
+  Mages: left-click a teleport to teleport, right-click it for the portal to the same place (the tooltip says so,
+  only when you know that portal). Portals you know without their teleport are listed too.
+- **Right-click icon:** popout items with a right-click (a teleport's portal, a Greater Blessing, a group buff) show
+  that spell's icon in their corner, with how many casts your reagents allow (Rune of Portals, Arcane Powder ...).
+  Out of reagents, it turns gray with a red glow. The "Right-click:" tooltip line (on the bar button and in the
+  popout) also shows the reagent count, or "out of reagents" in red.
+- Hearth/Teleport never lists the other faction's city teleports and portals.
+- Shields: warlocks also get Demon Skin and Demon Armor (and Fel Armor on TBC).
+- Mini cooldowns on the bar are drawn above neighbouring buttons, so the button above no longer covers them.
+- **Class Buffs** button for Druids, Mages and Priests: Mark of the Wild, Arcane Intellect, Power Word: Fortitude,
+  Divine Spirit and Shadow Protection. Left-click buffs your target, right-click casts the group version (Gift of the
+  Wild, Arcane Brilliance, the Prayers). On retail and MoP these already
+  reach the whole group, so there is no right-click there.
+
+### Changed
+- **Opens** is now called **Popout direction**.
+- **Hearth/Teleport** always keeps your Hearthstone on the button, and its popout never reorders: a click uses what
+  you click.
+- Sorting a popout and finding a teleport's portal take less work.
+
+### Removed
+- The separate **Portals** button: the portals are on Hearth/Teleport now. Its macro is deleted once.
+
+### Fixed
+- **Buttons page:** the popout preview in an open button's drawer now opens the way the button's popout does. The
+  button sits under its items when it opens up, as on your bars, and the preview changes as soon as you pick another
+  **Popout direction**. Left and right show the button with as many items beside it as fit.
+
 ## 1.13.1 - 2026-12-17
 
 ### Fixed

@@ -1,4 +1,4 @@
--- AutoMacros 1.13.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.14.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -35,9 +35,38 @@ function ToSet(list)
 end
 
 HEARTHSTONE = 6948
+
+-- Mage teleports and portals only one faction can learn, by spell ID (the same
+-- IDs on every game; neutral cities such as Dalaran aren't listed). The other
+-- faction's are never shown (FactionSpellOK).
+FACTION_SPELLS = {
+    -- Alliance: Stormwind, Ironforge, Darnassus, Exodar, Theramore, Shattrath,
+    -- Tol Barad, Vale of Eternal Blossoms, Stormshield, Boralus (teleport, portal)
+    [3561] = "Alliance", [10059] = "Alliance", [3562] = "Alliance", [11416] = "Alliance",
+    [3565] = "Alliance", [11419] = "Alliance", [32271] = "Alliance", [32266] = "Alliance",
+    [49359] = "Alliance", [49360] = "Alliance", [33690] = "Alliance", [33691] = "Alliance",
+    [88342] = "Alliance", [88345] = "Alliance", [132621] = "Alliance", [132620] = "Alliance",
+    [176248] = "Alliance", [176246] = "Alliance", [281403] = "Alliance", [281400] = "Alliance",
+    -- Horde: Orgrimmar, Undercity, Thunder Bluff, Silvermoon, Stonard, Shattrath,
+    -- Tol Barad, Vale of Eternal Blossoms, Warspear, Dazar'alor
+    [3567] = "Horde", [11417] = "Horde", [3563] = "Horde", [11418] = "Horde",
+    [3566] = "Horde", [11420] = "Horde", [32272] = "Horde", [32267] = "Horde",
+    [49358] = "Horde", [49361] = "Horde", [35715] = "Horde", [35717] = "Horde",
+    [88344] = "Horde", [88346] = "Horde", [132627] = "Horde", [132626] = "Horde",
+    [176242] = "Horde", [176244] = "Horde", [281404] = "Horde", [281402] = "Horde",
+}
+
+-- False for a spell only the other faction can learn.
+function FactionSpellOK(id)
+    local side = FACTION_SPELLS[id]
+    if not side then return true end
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    if mine ~= "Alliance" and mine ~= "Horde" then return true end
+    return side == mine
+end
 -- The spell and item ID lists that differ between games (TRAVEL_SPELLS,
 -- PROFESSION_SPELLS, TRACKING_SPELLS, PORTAL_SPELLS, PET_SPELLS, ASPECT_SPELLS, BLESSING_SPELLS,
--- GREATER_BLESSINGS, SEAL_SPELLS, JUDGEMENT, SHIELD_SPELLS, HS_RANK, CREATE_HS,
+-- GREATER_BLESSINGS, SEAL_SPELLS, JUDGEMENT, SHIELD_SPELLS, CLASS_BUFF_SPELLS, GROUP_BUFFS, HS_RANK, CREATE_HS,
 -- MANA_GEM_RANK, CONJURE_GEM, WATER_RANK, CONJURE_WATER, FOOD_RANK,
 -- CONJURE_FOOD) are in Games\<game>\Lists.lua; only the running game's file
 -- sets them (Game.lua).
@@ -113,19 +142,32 @@ function LastUsed()
     return db.lastUsed[key]
 end
 
--- Does button m's popout list what it used before first (nearest the button)?
--- Its own choice (Per-Button Overrides: db.popOrder[key] "last" / "best"), else
--- its default (CATALOG lastFirst: the buttons you swap things with).
-function LastFirst(m)
+-- The order of button m's popout, "first" being nearest the button: "best" (best
+-- first), "worst" (best last), "low" / "high" (lowest / highest count first), "last"
+-- (what it used before first) or "auto" (best first, smallest stack of equals first:
+-- AutoOrder). Its own choice (Per-Button Overrides: db.popOrder[key]), else its
+-- default (CATALOG lastFirst: the buttons you swap things with).
+POP_ORDERS = { best = true, worst = true, low = true, high = true, last = true, auto = true }
+function PopOrder(m)
     local t = DB().popOrder
     local own = type(t) == "table" and t[m.key] or nil
-    if own then return own == "last" end
-    return m.lastFirst == true
+    local fits = (own ~= "low" and own ~= "high" or HasCounts(m)) and (own ~= "auto" or (m.set ~= nil and not m.order))
+    if POP_ORDERS[own] and fits then return own end
+    return m.lastFirst == true and "last" or "best"
+end
+
+function LastFirst(m)
+    return PopOrder(m) == "last"
+end
+
+-- Does button m list items (with a count to sort by), not only spells?
+function HasCounts(m)
+    return m.kind ~= "spells" and m.kind ~= "collection" and m.kind ~= "icons"
 end
 
 -- Weapon Swap and Raid Marker have an order of their own.
 function HasOrder(m)
-    return m.kind ~= "weapons" and m.kind ~= "icons"
+    return m.kind ~= "weapons" and m.kind ~= "icons" and m.kind ~= "travel"
 end
 
 -- The macro slot each button's macro was last found at, per character (macro
@@ -544,6 +586,7 @@ end
 
 -- not offered while the other kind of buff button is in use
 function HiddenButton(e)
+    if e.retired then return true end
     if e.needs and not e.needs() then return true end   -- (World Marker, Ping: only where the game has them)
     if e.buffPart then return OneBuff() end
     if e.oneBuff then return not OneBuff() end
@@ -833,8 +876,10 @@ CATALOG = {
     -- item, or one marked "Quest Item", with a "Use:" line and no other button
     { key = "questitem", name = "AM_QuestItem", title = "Quest Item", empty = "No Quest Item",
       label = "usable quest items", set = "quest", placeholder = { item = 1307 } },   -- Gold Pickup Schedule
+    -- (on Hearth/Teleport now: right-click a teleport casts its portal;
+    -- retired, so its old macro is deleted)
     { key = "portals", name = "AM_Portal", title = "Portals", empty = "Portals", label = "portals",
-      kind = "spells", spells = PORTAL_SPELLS, class = "MAGE", scope = "character" },
+      kind = "spells", spells = PORTAL_SPELLS, class = "MAGE", scope = "character", retired = true },
     -- Warlock demons you can summon; the popout picks which one a click summons.
     -- On by itself once you know one (autoSpells).
     { key = "pets", lastFirst = true, name = "AM_Pet", title = "Summon Demon", empty = "Summon Demon", label = "demons",
@@ -851,6 +896,13 @@ CATALOG = {
     { key = "blessings", lastFirst = true, name = "AM_Blessing", title = "Blessings", empty = "Blessings", label = "blessings",
       kind = "spells", spells = BLESSING_SPELLS, byName = true, autoSpells = true, class = "PALADIN",
       greater = GREATER_BLESSINGS, scope = "character" },
+    -- Druid, Mage and Priest buffs; left-click casts it on your target, right-click
+    -- the group one (Gift of the Wild ...).
+    { key = "classbuffs", name = "AM_ClassBuff", title = "Class Buffs", empty = "Class Buffs", label = "class buffs",
+      kind = "spells", spells = CLASS_BUFF_SPELLS and CLASS_BUFF_SPELLS[select(2, UnitClass("player"))] or {},
+      byName = true, autoSpells = true, greater = GROUP_BUFFS,
+      scope = "character",
+      needs = function() return CLASS_BUFF_SPELLS ~= nil and CLASS_BUFF_SPELLS[select(2, UnitClass("player"))] ~= nil end },
     -- Paladin seals; the popout picks which one. Left-click puts it on,
     -- right-click casts Judgement (rightSpell) when you know it.
     { key = "seals", lastFirst = true, name = "AM_Seal", title = "Seals", empty = "Seals", label = "seals",

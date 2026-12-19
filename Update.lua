@@ -131,6 +131,7 @@ function UpdateCore()
     timerSet = false
     openablesSeen = false   -- (OpenableList says so again; BagsUnchanged)
     healthstoneLook = true  -- (HealthstoneCooling)
+    countOrder = false      -- (SortPopout says so again)
     ForgetSpells()
     pcall(RebuildMacros)
     PerfStep("button list")
@@ -288,15 +289,22 @@ function UpdateCore()
             body, id = SwapBody(have)
             body = body or ("/amac empty " .. m.emptyText)
         elseif m.kind == "travel" then
+            -- always the first one (your Hearthstone): its popout only uses, never picks
             local list = TravelOptions(m, have)
             flyoutItems[m.name] = list
-            local entry
-            id, entry = Chosen(m, list)
+            local entry = list[1]
+            id = entry and entry.id
             spellUsed = entry ~= nil and entry.spell == true
+            rightCast[m.name] = nil
             if not id then
                 body = EmptyBody(m.label)
             elseif spellUsed then
                 body = SpellBody(id)
+                local name = SpellName(id)
+                if entry.portal and name then
+                    body = "#showtooltip " .. name .. "\n/cast [btn:2] " .. entry.portal .. "; " .. name
+                    rightCast[m.name] = entry.portal
+                end
             else
                 body = UseBody(id)
             end
@@ -320,6 +328,7 @@ function UpdateCore()
                     return x.score > y.score
                 end)
             end
+            if PopOrder(m) == "auto" then AutoOrder(list, made) end
             -- the button's spells you know, after the items (Shields: before them),
             -- saved as negative picks, or by name
             for i, s in ipairs(KnownSpells(m)) do
@@ -405,6 +414,8 @@ function LeaveOutOwn(m, id, spellUsed)
     bestPick[m.name] = nil
     if type(full) ~= "table" then return end
     bestPick[m.name] = full[1] and (full[1].pick or full[1].id) or nil
+    if HasOrder(m) then SortPopout(m) end
+    full = flyoutItems[m.name]
     if id == nil then return end
     local wantSpell = spellUsed == true or m.kind == "spells"
     for i, e in ipairs(full) do
@@ -419,6 +430,54 @@ function LeaveOutOwn(m, id, spellUsed)
             return
         end
     end
+end
+
+-- Item order Automatic: best first, but of items as good as each other (the same
+-- required level, or the same rank of what you make) the smallest stack first, to
+-- free bag space. Decides which one the button uses, too.
+function AutoOrder(list, made)
+    countOrder = true   -- (stack counts now matter: ScheduledUpdate)
+    local rank, tier, count = {}, {}, {}   -- (worked out once per entry, not per compare)
+    for _, e in ipairs(list) do
+        rank[e] = made and made.rank[e.id] or 0
+        tier[e] = math.floor((e.score or 0) / 10000000)
+        count[e] = CountOf(e.id) or 0
+    end
+    table.sort(list, function(x, y)
+        if rank[x] ~= rank[y] then return rank[x] > rank[y] end
+        if tier[x] ~= tier[y] then return tier[x] > tier[y] end
+        if count[x] ~= count[y] then return count[x] < count[y] end
+        return (x.score or 0) > (y.score or 0)
+    end)
+end
+
+-- Button m's popout list in the order it is set to, other than best first (as
+-- built) and last used (PutLastFirst): best last, or by count. Sorts a copy.
+function SortPopout(m)
+    local how = PopOrder(m)
+    if how ~= "worst" and how ~= "low" and how ~= "high" then return end
+    local full, list = flyoutItems[m.name], {}
+    for i, e in ipairs(full) do list[i] = e; e.rank = i end
+    if how == "worst" then
+        table.sort(list, function(x, y) return x.rank > y.rank end)
+    else
+        countOrder = true   -- (stack counts now matter: ScheduledUpdate)
+        local count = {}   -- (spells: none, so they sort last)
+        for _, e in ipairs(list) do
+            if e.spell ~= true then count[e] = CountOf(e.id) or 0 end
+        end
+        table.sort(list, function(x, y)
+            local a, b = count[x], count[y]
+            if a == nil or b == nil or a == b then
+                if (a == nil) ~= (b == nil) then return b == nil end   -- (spells last)
+                return x.rank < y.rank
+            end
+            if how == "low" then return a < b end
+            return a > b
+        end)
+    end
+    for _, e in ipairs(list) do e.rank = nil end
+    flyoutItems[m.name] = list
 end
 
 -- Notes that swap button m now uses `key`, and moves what it used before that to
@@ -443,7 +502,7 @@ fullUpdate = false
 function ScheduledUpdate()
     local full = fullUpdate
     fullUpdate = false
-    if not full then
+    if not full and not countOrder then
         local ok, same = pcall(BagsUnchanged)
         if ok and same then
             timerSet = false

@@ -881,6 +881,7 @@ end
 knownSpell, knownName = {}, {}
 function ForgetSpells()
     knownSpell, knownName = {}, {}
+    portalByPlace = nil
 end
 
 function KnowsSpell(id)
@@ -1058,7 +1059,8 @@ function KnownSpells(m)
     local list, at = {}, {}
     for _, id in ipairs(m.spells or {}) do
         local pet = PET_SHIELDS and PET_SHIELDS[id]
-        if (pet and PetKnowsSpell(id)) or (not pet and KnowsSpell(id)) then
+        -- (by name too: a listed rank 1 may count as unknown once a higher rank is learned)
+        if FactionSpellOK(id) and ((pet and PetKnowsSpell(id)) or (not pet and (KnowsSpell(id) or KnowsSpellName(SpellName(id))))) then
             local name = m.byName and SpellName(id)
             if name and at[name] then
                 list[at[name]].id = id
@@ -1286,6 +1288,15 @@ function RightSpell(m, name)
     return nil
 end
 
+-- What a right-click on popout entry it (a spell, name) of button m casts, or
+-- nil: a mage teleport's portal, a Greater Blessing, Judgement.
+function RightFor(m, it, name)
+    if not m then return nil end
+    if m.kind == "travel" then return it.portal end
+    if m.greater or m.rightSpell then return RightSpell(m, it.pick or name) end
+    return nil
+end
+
 -- Gear that only works worn (teleport rings, cloaks, trinkets): shown grey in
 -- the flyout until equipped, and equipped by clicking it there.
 function IsEquippable(id)
@@ -1333,12 +1344,43 @@ function TravelOptions(m, have)
         if (x.id == HEARTHSTONE) ~= (y.id == HEARTHSTONE) then return x.id == HEARTHSTONE end
         return x.score > y.score
     end)
-    local list = ready
+    -- Hearthstone, then the teleports (a mage's with its portal on right-click),
+    -- portals you know without their teleport, then the other items, then gear
+    local list, paired = {}, {}
+    while ready[1] and ready[1].id == HEARTHSTONE do list[#list + 1] = table.remove(ready, 1) end
     for _, s in ipairs(KnownSpells(m)) do
-        list[#list + 1] = { id = s.id, spell = true, pick = -s.id }
+        local portal = PortalFor(SpellName(s.id))
+        if portal then paired[portal] = true end
+        list[#list + 1] = { id = s.id, spell = true, pick = -s.id, portal = portal }
     end
+    for _, id in ipairs(PORTAL_SPELLS or {}) do
+        local name = SpellName(id)
+        if name and not paired[name] and FactionSpellOK(id) and KnowsSpellName(name) then
+            paired[name] = true
+            list[#list + 1] = { id = id, spell = true, pick = -id, isPortal = true }
+        end
+    end
+    for _, e in ipairs(ready) do list[#list + 1] = e end
     for _, e in ipairs(gear) do list[#list + 1] = e end
     return list
+end
+
+-- The portal you know to where teleport `name` goes: "Portal: Stormwind" for
+-- "Teleport: Stormwind" (the words after the colon, in the client's language).
+function PortalFor(name)
+    local place = type(name) == "string" and name:match(":%s*(.+)$")
+    if not place then return nil end
+    if not portalByPlace then   -- (built once per update: ForgetSpells empties it)
+        portalByPlace = {}
+        for _, id in ipairs(PORTAL_SPELLS or {}) do
+            local pname = SpellName(id)
+            local where = pname and pname:match(":%s*(.+)$")
+            if where and not portalByPlace[where] and FactionSpellOK(id) and KnowsSpellName(pname) then
+                portalByPlace[where] = pname
+            end
+        end
+    end
+    return portalByPlace[place]
 end
 
 -- The macro we remembered at a slot is only trusted if its text still looks like

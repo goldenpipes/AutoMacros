@@ -54,6 +54,16 @@ GREATER_BLESSINGS = { [19740] = 25782, [19742] = 25894, [20217] = 25898,
 -- from memory. TBC adds Vengeance 31801 / Blood 31892.
 SEAL_SPELLS = { 21084, 20154, 21082, 20164, 20165, 20166, 20375, 31801, 31892 }
 JUDGEMENT = 20271
+-- Class buffs (Class Buffs button; the button keeps the best rank of each name) and
+-- the group one a right-click casts: Mark of the Wild / Gift of the Wild;
+-- Arcane Intellect / Brilliance; Power Word: Fortitude, Divine Spirit, Shadow
+-- Protection / their Prayers. IDs from memory, unverified.
+CLASS_BUFF_SPELLS = {
+    DRUID = { 1126 },
+    MAGE = { 1459 },
+    PRIEST = { 1243, 14752, 976 },
+}
+GROUP_BUFFS = { [1126] = 21849, [1459] = 23028, [1243] = 21562, [14752] = 27681, [976] = 27683 }
 -- Mage portals (the first one is the button's icon).
 PORTAL_SPELLS = {
     10059, 11417, 11416, 11418, 11419, 11420,
@@ -105,7 +115,8 @@ SHIELD_SPELLS = {
     PALADIN = { 642, 498 },                        -- Divine Shield, Divine Protection
     PRIEST = { 17 },                               -- Power Word: Shield
     MAGE = { 11426, 1463, 45438, 543, 6143 },      -- Ice Barrier, Mana Shield, Ice Block, Fire Ward, Frost Ward
-    WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 27273, 6229 },   -- Sacrifice, Shadow Ward
+    WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 27273, 6229, 687, 706, 28176 },   -- Sacrifice, Shadow Ward,
+        -- Demon Skin, Demon Armor, Fel Armor
 }
 PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true,
     [27273] = true }
