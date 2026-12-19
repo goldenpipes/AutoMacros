@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.14.0.**
+- **Current version: 1.14.0** (released 2026-12-18).
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -339,6 +339,9 @@ Every change is checked against these before it is handed over. Not published an
   line + " (N reagents)" / red "(out of reagents)" (`OutOfReagents` = not usable and 0 casts); used by the entry
   tooltip and RightClickHint. `UsesReagents(m)` = travel or m.greater (not Judgement / Conjure Water). The corner icon
   gets an ADD UI-ActionButton-Border glow in red (`e.rightGlow`) when out. Not checked in the simulator.
+- **Released** 2026-12-18 as a **full release** v1.14.0 (Lewis: "optimize and push"; commit 920b4d3; notes: the full
+  changelog); CurseForge upload run 50441588941, type release. Description updated through the pane (1.14.0 block,
+  table cell Mage portals -> Class Buffs) and checked on the public page.
 - Optimization pass before release (Lewis: "optimize and push"): AutoOrder / SortPopout count each entry once
   before sorting (CountOf was a pcall'd GetItemCount per compare); PortalFor builds `portalByPlace` once per update
   (ForgetSpells empties it); ShowRightIcon asks SpellCasts / SpellUsable once. No behavior change intended.
