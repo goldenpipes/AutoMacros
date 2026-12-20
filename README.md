@@ -15,7 +15,8 @@ you like: no extra bar to place, unlike AutoBar.
 
 **1.14.1** (2026-12-19)
 - Items in your reagent bag (Demonic Rune) show on their buttons.
-- Stratholme Holy Water is on Explosives, crossed out while your target isn't undead.
+- **Stratholme Holy Water** is on Explosives, crossed out while your target isn't undead.
+- **Shields** for shamans: Lightning, Earth and Water Shield.
 
 **1.14.0** (2026-12-18)
 - **Item order** for each button: best first or last, lowest or highest count first, or last used first.

@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.14.1** (not released yet).
+- **Current version: 1.14.1** (released 2026-12-19).
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -320,6 +320,9 @@ Every change is checked against these before it is handed over. Not published an
 - Lewis: shaman shields on Shields. SHIELD_SPELLS SHAMAN (IDs checked in each game's SpellName from wago.tools):
   Forever / Era 324, 974, 408510 (Earth / Water Shield are in Forever's tables; whether Forever shamans learn them is
   unknown, KnownSpells drops them if not); TBC 324, 974, 24398; MoP 324, 974, 52127; retail 192106, 974, 52127.
+- **Released** 2026-12-19 as a **full release** v1.14.1 (Lewis: "push"; commit 182fd01; notes: the full changelog);
+  CurseForge upload run 50580617913, type release. Description: 1.14.1 block added through the pane, checked on the
+  public page. Demonic Rune (reagent bag) and the shaman shields not confirmed in game at release.
 
 ## 1.14.0 - Item order choices; drawer preview follows its direction (2026-12-18)
 - Started as 1.13.2 (the preview fix below), made 1.14.0 when Lewis asked for more orders. Lewis: Opens ->
