@@ -103,6 +103,7 @@ SHIELD_SPELLS = {
     MAGE = { 11426, 235313, 235450, 45438 },       -- Ice / Blazing / Prismatic Barrier, Ice Block
     WARLOCK = { 108416 },                          -- Dark Pact
     DEATHKNIGHT = { 48707 },                       -- Anti-Magic Shell
+    SHAMAN = { 192106, 974, 52127 },        -- Lightning, Earth (talent), Water Shield
 }
 -- The Weapon Buff button: Shaman weapon imbues.
 WEAPON_SPELLS = { 318038, 33757, 382021 }   -- Flametongue, Windfury, Earthliving

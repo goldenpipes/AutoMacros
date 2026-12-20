@@ -888,6 +888,61 @@ function ShowRightIcon(e, name, reagents)
     e.rightBack:Show()
 end
 
+NO_USE_ICON = "Interface\\RaidFrame\\ReadyCheck-NotReady"
+NO_USE_SIZE = 0.7   -- of the icon's width
+noUseMarks = {}     -- bar button -> its mark frame
+
+-- The red X over a popout item that can't be used on your target.
+function ShowNoUse(e, on)
+    if not on then
+        if e.noUse then e.noUse:Hide() end
+        return
+    end
+    if not e.noUse then
+        e.noUse = e:CreateTexture(nil, "OVERLAY", nil, 7)
+        e.noUse:SetTexture(NO_USE_ICON)
+        e.noUse:SetPoint("CENTER", e, "CENTER", 0, 0)
+    end
+    local w = (e:GetWidth() or 36) * NO_USE_SIZE
+    e.noUse:SetSize(w, w)
+    e.noUse:Show()
+end
+
+-- The same over a bar button whose item is one of those, and over open popouts.
+function RefreshNoUseMarks()
+    HideStale(noUseMarks)
+    for _, b in ipairs(ourButtons) do
+        local m = ourButtons[b]
+        local entry = m and m.key == "explosives" and buttonEntry[m.name]
+        local show = entry and not entry.spell and NoUseHere(entry.id) and b:IsVisible()
+        local o = noUseMarks[b]
+        if show then
+            if not o then
+                o = CreateFrame("Frame", nil, UIParent)
+                o.tex = o:CreateTexture(nil, "OVERLAY")
+                o.tex:SetTexture(NO_USE_ICON)
+                o.tex:SetPoint("CENTER")
+                noUseMarks[b] = o
+            end
+            o:SetFrameStrata(b:GetFrameStrata())
+            o:SetFrameLevel(b:GetFrameLevel() + 4)
+            o:SetScale(b:GetEffectiveScale() / UIParent:GetEffectiveScale())
+            o:ClearAllPoints()
+            o:SetAllPoints(b)
+            local w = (b:GetWidth() or 36) * NO_USE_SIZE
+            o.tex:SetSize(w, w)
+        end
+        if o then o:SetShown(show and true or false) end
+    end
+    for _, f in ipairs(FLYOUTS) do
+        if f:IsShown() then
+            for _, e in ipairs(f.entries) do
+                if e:IsShown() then ShowNoUse(e, e.kind == "item" and NoUseHere(e.itemID)) end
+            end
+        end
+    end
+end
+
 -- Whether button m's right-click spells take reagents (portals, Greater
 -- Blessings, group buffs; not Judgement, Conjure Water).
 function UsesReagents(m)
@@ -991,6 +1046,7 @@ function OpenFlyoutItems(f, p, list, m, chosen)
         end
         ShowSchool(e, m.kind == "mainhand" and m.slot == 18 and it.id or nil)
         ShowRightIcon(e, e.greater, UsesReagents(m))
+        ShowNoUse(e, not isSpell and NoUseHere(it.id))
         -- highlighted border: the one in use (trinkets, Weapon Swap: the one worn)
         -- (none on Raid Marker: its popout is a palette, not a choice of item)
         e.selected = (((e.pick == chosen) and not e.noPick) or it.worn == true) and m.kind ~= "icons"
@@ -1379,6 +1435,7 @@ function RefreshActiveOverlays()
         if o then o:SetShown(show) end
     end
     pcall(RefreshBandageMarks)
+    pcall(RefreshNoUseMarks)
 end
 
 -- Bandage: while you have Recently Bandaged, a small icon of it in the bar
@@ -1802,7 +1859,7 @@ function SetEventsOn(f, on, events, unitEvents)
 end
 
 function SyncEventFrames()
-    local aspects, marks, health, collection, bandage = false, false, false, false, false
+    local aspects, marks, health, collection, bandage, bombs = false, false, false, false, false, false
     for _, b in ipairs(ourButtons) do
         local key = ourButtons[b].key
         if ourButtons[b].kind == "collection" then collection = true end
@@ -1810,6 +1867,7 @@ function SyncEventFrames()
         if MINI_BUTTONS[key] then marks = true end
         if key == "healthpot" then health = true end
         if key == "bandage" then bandage = true end
+        if key == "explosives" then bombs = true end
     end
     SetEventsOn(CountdownFrame, #ourButtons > 0 or next(countdownOrig) ~= nil, COUNTDOWN_EVENTS)
     -- (aspect overlays; Recently Bandaged only needs your auras)
@@ -1818,6 +1876,9 @@ function SyncEventFrames()
     SetEventsOn(CooldownFrame, marks or next(cooldownSpell) ~= nil, { "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN" })
     SetEventsOn(HealthstoneWatch, health, nil, { UNIT_SPELLCAST_SUCCEEDED = "player" })
     SetEventsOn(CollectionFrame, collection, COLLECTION_EVENTS)
+    local watch = bombs and UndeadItemCarried()
+    if watch and not TargetWatch.amOn then targetUndeadSeen = TargetUndead() end
+    SetEventsOn(TargetWatch, watch, { "PLAYER_TARGET_CHANGED" })
 end
 
 RefreshArrows = function()

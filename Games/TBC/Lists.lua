@@ -100,6 +100,7 @@ CONJURE_FOOD = { 33717, 28612, 10145, 10144, 6129, 990, 597, 587 }
 RANGED_SLOT = true
 -- Items the learning rules can't place: the sets they belong to.
 LISTED_ITEMS = {
+    [13180] = { "explosives", undead = true, last = true },   -- Stratholme Holy Water (quest class): for undead, so last
     [3387] = { "buff_utility", "shield" },   -- Limited Invulnerability Potion
     -- the Un'Goro crystals (quest class, but for use anywhere)
     [11562] = { "hpot" },            -- Crystal Restore (heals over 15 sec)
@@ -117,6 +118,7 @@ SHIELD_SPELLS = {
     MAGE = { 11426, 1463, 45438, 543, 6143 },      -- Ice Barrier, Mana Shield, Ice Block, Fire Ward, Frost Ward
     WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 27273, 6229, 687, 706, 28176 },   -- Sacrifice, Shadow Ward,
         -- Demon Skin, Demon Armor, Fel Armor
+    SHAMAN = { 324, 974, 24398 },           -- Lightning, Earth (talent), Water Shield
 }
 PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true,
     [27273] = true }

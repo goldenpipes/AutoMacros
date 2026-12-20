@@ -42,6 +42,44 @@ function ItemInstant(id)
     return class, sub, icon, kind, subKind, slot
 end
 
+-- The last bag you carry: the reagent bag where the client has one.
+function LastBag()
+    return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+end
+
+-- Your target is undead (for items only used on them: LISTED_ITEMS undead).
+function TargetUndead()
+    local get = UnitCreatureType
+    if not (get and UnitExists and UnitExists("target")) then return false end
+    local ok, kind = pcall(get, "target")
+    if not ok or type(kind) ~= "string" or not Readable(kind) then return false end
+    local low = LowerText(kind)
+    return low == "undead" or HasLocalWord(low, "undead")
+end
+
+-- An item for undead only, and the target isn't one: drawn with NO_USE_ICON over it.
+function NoUseHere(id)
+    local t = id and LISTED_ITEMS and LISTED_ITEMS[id]
+    return t ~= nil and t.undead == true and not TargetUndead()
+end
+
+-- Watches the target only while such an item is carried and Explosives is on a
+-- bar (SyncEventFrames); redraws the marks when undead-or-not changes.
+TargetWatch = CreateFrame("Frame")
+TargetWatch:SetScript("OnEvent", function()
+    local undead = TargetUndead()
+    if undead == targetUndeadSeen then return end
+    targetUndeadSeen = undead
+    RefreshNoUseMarks()
+end)
+function UndeadItemCarried()
+    if not (LISTED_ITEMS and report.have) then return false end
+    for id, t in pairs(LISTED_ITEMS) do
+        if t.undead and report.have[id] then return true end
+    end
+    return false
+end
+
 function ItemRef(id)
     local name = ItemInfo(id)
     if type(name) == "string" and name ~= "" then return name end
@@ -62,7 +100,7 @@ function ScanBags()
     local getID = (C and C.GetContainerItemID) or GetContainerItemID
     local getLink = (C and C.GetContainerItemLink) or GetContainerItemLink
     if not (getSlots and getID) then return have, false, scrolls, locs end
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
+    for bag = 0, LastBag() do
         local n = getSlots(bag)
         if type(n) == "table" then n = n.numSlots or n.slots or n[1] end
         for slot = 1, (tonumber(n) or 0) do
@@ -173,7 +211,7 @@ function OpenableSlots()
         return lootable == true or lootable == 1
     end
     local word = (LOCKED or "Locked"):lower()
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
+    for bag = 0, LastBag() do
         local n = getSlots(bag)
         if type(n) == "table" then n = n.numSlots or n.slots or n[1] end
         for slot = 1, (tonumber(n) or 0) do

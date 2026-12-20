@@ -84,6 +84,7 @@ WORDS = {
     ["friendly"] = { "freundlich" }, ["party"] = { "gruppe" },
     ["maximum health"] = { "maximale gesundheit" },
     ["rage"] = { "wut" },
+    ["undead"] = { "untot" },
     ["stat:strength"] = { "stärke" },
     ["stat:agility"] = { "beweglichkeit" },
     ["stat:stamina"] = { "ausdauer" },

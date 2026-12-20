@@ -4,6 +4,13 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.14.1 - 2026-12-19
+
+### Fixed
+- Items in the reagent bag (Demonic Rune and other crafting reagents) were never found: buttons now look in it too.
+- Shields: shamans get Lightning Shield, Earth Shield and Water Shield.
+- Stratholme Holy Water was on Quest Item: it is now on Explosives (after your other explosives), with a red X over it while your target isn't undead.
+
 ## 1.14.0 - 2026-12-18
 
 ### Added

@@ -102,11 +102,13 @@ SHIELD_SPELLS = {
     MAGE = { 11426, 1463, 115610, 45438 }, -- Ice Barrier, Incanter's Ward, Temporal Shield, Ice Block
     WARLOCK = { 7812, 108416, 6229 },      -- Sacrifice, Sacrificial Pact, Twilight Ward
     DEATHKNIGHT = { 48707 },               -- Anti-Magic Shell
+    SHAMAN = { 324, 974, 52127 },           -- Lightning, Earth (talent), Water Shield
 }
 PET_SHIELDS = { [7812] = true }
 -- The Weapon Buff button: Shaman weapon imbues, rank 1 of each (cast by name, so
 -- your best rank).
 WEAPON_SPELLS = { 8017, 8024, 8033, 8232, 51730 }   -- Rockbiter, Flametongue, Frostbrand, Windfury, Earthliving
 LISTED_ITEMS = {
+    [13180] = { "explosives", undead = true, last = true },   -- Stratholme Holy Water (quest class): for undead, so last
     [3387] = { "buff_utility", "shield" }, -- Limited Invulnerability Potion
 }

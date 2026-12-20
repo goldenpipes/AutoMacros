@@ -84,6 +84,7 @@ WORDS = {
     ["friendly"] = { "amistos", "aliado" }, ["party"] = { "grupo" },
     ["maximum health"] = { "vida máxima", "máximo de pontos de vida", "total de pontos de vida" },
     ["rage"] = { "de raiva", "sua raiva", "de fúria", "a raiva" },
+    ["undead"] = { "morto-vivo", "morto vivo" },
     ["stat:strength"] = { "força" },
     ["stat:agility"] = { "agilidade" },
     ["stat:stamina"] = { "vigor" },

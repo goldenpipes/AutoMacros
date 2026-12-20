@@ -121,6 +121,7 @@ WORDS = {
     ["party"] = { "小隊", "隊友" },
     ["maximum health"] = { "生命力上限", "生命值上限" },
     ["rage"] = { "怒氣" },
+    ["undead"] = { "不死" },
     ["stat:strength"] = { "力量" },
     ["stat:agility"] = { "敏捷" },
     ["stat:stamina"] = { "耐力" },

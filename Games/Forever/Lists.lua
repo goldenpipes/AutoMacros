@@ -105,6 +105,7 @@ QUEST_ITEMS = {
 -- used only when you pick it or carry nothing else for that button.
 -- 216619 Student Fodder (quest reward; heals and restores mana, not seated)
 LISTED_ITEMS = {
+    [13180] = { "explosives", undead = true, last = true },   -- Stratholme Holy Water (quest class): for undead, so last
     [216619] = { "hpot", "mpot", last = true },
     [3387] = { "buff_utility", "shield" },   -- Limited Invulnerability Potion
     -- the Un'Goro crystals (quest class, but for use anywhere)
@@ -128,6 +129,7 @@ SHIELD_SPELLS = {
     PRIEST = { 17 },                               -- Power Word: Shield
     MAGE = { 11426, 1463, 11958, 543, 6143 },      -- Ice Barrier, Mana Shield, Ice Block, Fire Ward, Frost Ward
     WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 6229, 687, 706 },   -- Sacrifice, Shadow Ward, Demon Skin, Demon Armor
+    SHAMAN = { 324, 974, 408510 },          -- Lightning, Earth (talent), Water Shield
 }
 PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true }
 -- The Weapon Buff button: Shaman weapon imbues, rank 1 of each (cast by name, so

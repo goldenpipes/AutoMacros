@@ -121,6 +121,7 @@ WORDS = {
     ["party"] = { "파티" },
     ["maximum health"] = { "최대 생명력" },
     ["rage"] = { "분노" },
+    ["undead"] = { "언데드" },
     ["stat:strength"] = { "힘" },
     ["stat:agility"] = { "민첩성" },
     ["stat:stamina"] = { "체력" },

@@ -51,7 +51,7 @@ replacing AutoBar's clunky dedicated bar. Includes a hover flyout to pick which 
 - Keep previous versions; older builds go in a `previous/` folder (e.g. `previous/0.24.0/`).
   The top-level `AutoMacros.toc` and the `.lua` files it lists are always the current version
   (up to 0.101.0 it was one `AutoMacros.lua`).
-- **Current version: 1.14.0** (released 2026-12-18).
+- **Current version: 1.14.1** (not released yet).
 - **Copy the current files (`AutoMacros.toc` + every `.lua` the .toc lists, keeping the
   `Games\<game>\` subfolders) into `previous/<version>/` BEFORE the first edit of a new
   version** (once per session, not per iteration) (missed twice; 0.32.0 had to be rebuilt by reversing edits). Bump the version
@@ -301,6 +301,25 @@ Every change is checked against these before it is handed over. Not published an
   notes in the CurseForge section are out of date.
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
+
+## 1.14.1 - reagent bag (2026-12-19)
+- Lewis: Demonic Rune 12662 not on Restore Mana (Greater Mana Potion was). His C_TooltipInfo lines were right (Use line
+  there, "Crafting Reagent"), but saved data had no record: it was in the **reagent bag** (bag 5; Forever's
+  Constants.lua has NUM_TOTAL_EQUIPPED_BAG_SLOTS = NUM_BAG_SLOTS + NUM_REAGENTBAG_SLOTS), and ScanBags / OpenableSlots
+  looped 0..NUM_BAG_SLOTS only. `LastBag()` (Macros.lua) = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4.
+  Reagent bag cause inferred (Lewis didn't say where the rune was). Untested in game.
+- Lewis: Stratholme Holy Water 13180 (Forever 12.0, quest class -> Quest Item; "Inflicts between 438 and 562 damage
+  to Undead in a 10 yard radius") on Explosives. First only against an undead target; then Lewis: always listed, a
+  "do not use" icon over it when the target isn't undead. LISTED_ITEMS (Forever, Era, TBC, MoP)
+  `{ "explosives", undead = true, last = true }`; `NoUseHere(id)` = undead item and not `TargetUndead()`
+  (UnitCreatureType, "undead" or Locales WORDS["undead"], from memory). Red X `NO_USE_ICON` ReadyCheck-NotReady at
+  70%: `ShowNoUse(e)` on popout items, `RefreshNoUseMarks()` (end of RefreshActiveOverlays) on Explosives bar buttons
+  using it and open popouts. `TargetWatch` (Macros.lua) registers PLAYER_TARGET_CHANGED only while Explosives is on a
+  bar and one is carried (SyncEventFrames) and redraws the marks (no Update), so it works in combat. CLASSIFIER 44.
+  **Confirmed** (Lewis, 2026-12-19: "perfect it works").
+- Lewis: shaman shields on Shields. SHIELD_SPELLS SHAMAN (IDs checked in each game's SpellName from wago.tools):
+  Forever / Era 324, 974, 408510 (Earth / Water Shield are in Forever's tables; whether Forever shamans learn them is
+  unknown, KnownSpells drops them if not); TBC 324, 974, 24398; MoP 324, 974, 52127; retail 192106, 974, 52127.
 
 ## 1.14.0 - Item order choices; drawer preview follows its direction (2026-12-18)
 - Started as 1.13.2 (the preview fix below), made 1.14.0 when Lewis asked for more orders. Lewis: Opens ->
