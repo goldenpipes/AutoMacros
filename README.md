@@ -13,6 +13,10 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.15.1** (2026-12-21)
+- **Swap after combat** is on by default, and the trinket waiting to go on shows on its button.
+- Mini cooldown icons are a little larger, with a pixel between the trinket row's icons.
+
 **1.15.0** (2026-12-21)
 - **Swap after combat** for the trinket buttons (Per-Button Overrides): a trinket picked in combat goes on when it ends.
 - **Restore Health / Mana / Power** use a worn trinket that restores it first whenever it is ready.

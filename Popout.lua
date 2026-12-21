@@ -1452,7 +1452,7 @@ end
 -- (Cannibalize, Rapid Regeneration) cools down, that one top right (Lewis). Our own
 -- frame over the button, so it works in combat too.
 RECENTLY_BANDAGED = 11196        -- the debuff's spell ID (vanilla)
-BANDAGE_MARK_SIZE = 0.42         -- of the button's width
+BANDAGE_MARK_SIZE = 0.48         -- of the button's width
 bandageMarks = {}
 spellCooldownMarks = {}   -- the Bandage button's spell cooldown, top right
 
@@ -1548,9 +1548,10 @@ function BandageMark(store, b, corner, icon, expires, along)
     f:SetScale(b:GetEffectiveScale() / UIParent:GetEffectiveScale())
     f:SetSize(size, size)
     f:ClearAllPoints()
-    -- half above the button's top edge, so it covers only half as much (Lewis)
-    -- (along: the how-manyth in a row going right from the corner)
-    f:SetPoint(corner, b, corner, (corner == "TOPLEFT" and 2 or -2) + (along or 0) * size, size / 2)
+    -- half above the button's top edge, so it covers only half as much
+    -- (along: the how-manyth in a row going right from the corner, one screen pixel apart)
+    local gap = (along and along > 0) and PixelSize(f) or 0
+    f:SetPoint(corner, b, corner, (corner == "TOPLEFT" and 1 or -2) + (along or 0) * (size + gap), size / 2)
     StyleMarkText(f.time)
     f.icon:SetTexture(icon)
     f.expires = expires
@@ -1588,6 +1589,7 @@ function RefreshBandageMarks()
     HideStale(bandageMarks)
     HideStale(spellCooldownMarks)
     HideStale(trinketMarks)
+    HideStale(swapMarks)
     for i = 1, TRINKET_ROW_MAX do HideStale(trinketRowMarks[i]) end
     -- the trinket cooldown row goes on one trinket button: Trinket 1 if it is on
     -- your bars (with mini cooldowns), else Trinket 2
@@ -1643,6 +1645,14 @@ function RefreshBandageMarks()
             elseif trinketRowMarks[i][b] then
                 trinketRowMarks[i][b]:Hide()
             end
+        end
+        -- top right on a trinket button: the trinket that goes on when combat ends
+        local queued = m ~= nil and m.kind == "trinket" and b:IsVisible() and pendingSwaps[m.slot]
+        if queued then
+            BandageMark(swapMarks, b, "TOPRIGHT", IconFor({ item = queued }), nil)
+            ShowSwapArrow(swapMarks[b])
+        elseif swapMarks[b] then
+            swapMarks[b]:Hide()
         end
         -- and it flashes while it would make a healthstone (none carried)
         local r = health and report[m.name]
@@ -1707,6 +1717,21 @@ end
 -- The healthstone cooldown for the Restore Health button: icon, ready time,
 -- or nil (none cooling, or the button uses a healthstone itself).
 trinketMarks = {}   -- Restore Health: a healing trinket's cooldown, top left
+swapMarks = {}      -- trinket buttons: the trinket queued for the end of combat, top right
+
+-- A small swap arrow over a pending-swap mark, so it reads as "goes on next".
+SWAP_ARROW = "Interface\\Buttons\\UI-RefreshButton"
+function ShowSwapArrow(f)
+    if not f then return end
+    if not f.arrow then
+        f.arrow = f:CreateTexture(nil, "OVERLAY", nil, 7)
+        f.arrow:SetTexture(SWAP_ARROW)
+        f.arrow:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 3, -3)
+    end
+    local w = f:GetWidth() * 0.6
+    f.arrow:SetSize(w, w)
+    f.arrow:Show()
+end
 
 function TrinketCooling(m)
     local r = report[m.name]

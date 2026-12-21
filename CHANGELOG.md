@@ -4,6 +4,13 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.15.1 - 2026-12-21
+
+### Changed
+- Trinket 1 and Trinket 2: "Swap after combat" is now on unless you turn it off in Per-Button Overrides.
+- A trinket waiting to go on when combat ends shows on its button (top right, with a swap arrow) until it does.
+- Mini cooldown icons are a little larger (48% of the button, was 42%) and sit a pixel further left, with a pixel between the trinket row's icons.
+
 ## 1.15.0 - 2026-12-21
 
 ### Added

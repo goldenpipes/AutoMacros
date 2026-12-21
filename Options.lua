@@ -730,7 +730,7 @@ function UI.OwnPopoutItems()
         UI.OwnSetting({ type = "toggle", label = "Swap after combat",
                 when = picked(function(e) return e.kind == "trinket" end) },
             "popAfterCombat", function(e) return SwapAfterCombat(e) end,
-            function(v) return v and true or nil end),
+            function(v) return (not v) and false or nil end),
         -- spell buttons: leave out the spells already on your bars (Seals: on)
         UI.OwnSetting({ type = "toggle", label = "Leave out spells on your bars",
                 when = picked(function(e) return e.kind == "spells" end) },

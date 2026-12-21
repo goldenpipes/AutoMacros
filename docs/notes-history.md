@@ -67,6 +67,32 @@ Per version / feature, newest versions first after the older "where things stand
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
 
+## 1.15.1 - swap after combat on by default, pending mark (2026-12-21)
+- Lewis: Swap after combat "didnt seem to work": it was off (no popAfterCombat in his saved data). Turned on, "ok it
+  worked". Then: "make it default on, and then we should show that its pending a swap somehow"; version 1.15.1 (his
+  call, though it changes a default). previous/1.15.0 saved.
+- SwapAfterCombat: on unless popAfterCombat[key] == false; the toggle writes false / nil.
+- `swapMarks` (Popout.lua): RefreshBandageMarks draws the queued trinket's icon top right on its trinket button
+  (BandageMark, no time) with `ShowSwapArrow` (Interface\Buttons\UI-RefreshButton, bottom right of the mark). Not
+  gated by mini cooldowns. QueueSwap and DoPendingSwaps call RefreshBandageMarks.
+- Lewis: mini cooldown marks 48% of the button's width (BANDAGE_MARK_SIZE 0.42 -> 0.48).
+- Lewis: marks 1 px further left (TOPLEFT x offset 2 -> 1) and "1px of space in between" the trinket row's
+  marks: along * (size + PixelSize(f)), so the gap is one screen pixel at any UI scale. Checked in game with a /run
+  that calls BandageMark on the trinket buttons (getfenv(SlashCmdList.AUTOMACROS) gives the addon's table).
+- Simulator bars: the game keeps bar contents on the server; Lewis ran a /run that saved GetActionInfo for slots
+  1-180 into AutoMacrosDB.barDump, then they went into the scenario's `actions` ({slot, type, id}, macros by the
+  sim's macro index). A saved empty per-class layout overrode them until `/uif layout reset`. DaylightUI parks
+  bars 6-8 while Blizzard's PROXY_SHOW_ACTIONBAR_n is off. A newly imported addon loads only with the sim's own
+  /reload button, not the console's. Fake cooldowns: _G.AMFakeCDs in the sim console.
+- Simulator with Beven (Lewis, 2026-12-21): uiforever setup "My Setup - Beven-Lightborn" (WTF already imported,
+  DaylightUI from its catalog). AutoMacros added with Addons > Choose ZIP (build_zip.py's zip). Scenario "Deck - Beven"
+  rebuilt: bags from DaylightUI's saved `inventory.bags` for "Beven Lightborn-<realm>" (5 bags 20/16/14/16/14 +
+  profession bag as bag 5), gear from Guildy's `gear["beven lightborn"].items` (19 entries in slot order 1-19),
+  money; scenario schema: player.equipment = { ["1".."19"] = itemId }, inventory.bags[] = { bag 0-5, size, itemId,
+  slots[] = { slot, itemId, count } }. Spells: no saved source; kept the old list + Devotion Aura, BoF, Divine
+  Shield. Load: export via the dialog (caught the blob in JS), edit, set it on the .json file input, "Load and
+  activate", /reload. Checked: AutoMacros 1.15.1 loaded, trinkets 280065 / 11810 worn, 0 errors.
+
 ## 1.15.0 - trinkets swap after combat (2026-12-19)
 - **Released 2026-12-21** as a full release: commit 826b8c5, gh release v1.15.0, CurseForge upload run 50882275969
   (file id 10508432, release). CurseForge description: 1.15.0 block inserted (WYSIWYG nodes) and the table's Rage

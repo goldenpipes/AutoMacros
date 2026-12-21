@@ -1444,10 +1444,11 @@ function CanWear(id)
 end
 
 -- Trinket buttons: a trinket picked in combat goes on when combat ends
--- (Per-Button Overrides, off unless set).
+-- (Per-Button Overrides, on unless turned off).
 function SwapAfterCombat(m)
+    if m == nil or m.kind ~= "trinket" then return false end
     local t = DB().popAfterCombat
-    return m ~= nil and m.kind == "trinket" and type(t) == "table" and t[m.key] == true
+    return not (type(t) == "table" and t[m.key] == false)
 end
 
 pendingSwaps = {}   -- slot -> item ID to put on when combat ends
@@ -1455,6 +1456,7 @@ pendingSwaps = {}   -- slot -> item ID to put on when combat ends
 function QueueSwap(slot, id)
     pendingSwaps[slot] = id
     Note(ItemRef(id) .. " goes on when combat ends")
+    pcall(RefreshBandageMarks)
 end
 
 -- (PLAYER_REGEN_ENABLED) the trinkets picked in combat, if still carried
@@ -1466,6 +1468,7 @@ function DoPendingSwaps()
             if not (fn and pcall(fn, id, slot)) then Print(ItemRef(id) .. ": could not be equipped") end
         end
     end
+    pcall(RefreshBandageMarks)
 end
 
 function EquipByID(id)
