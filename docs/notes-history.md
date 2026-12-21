@@ -68,6 +68,8 @@ Per version / feature, newest versions first after the older "where things stand
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
 
 ## 1.15.1 - swap after combat on by default, pending mark (2026-12-21)
+- **Released 2026-12-21** as a full release: commit 66909ff, gh release v1.15.1, CurseForge upload run 50925491887
+  (file id 10513285, release). CurseForge description: 1.15.1 block inserted (WYSIWYG nodes), saved.
 - Lewis: Swap after combat "didnt seem to work": it was off (no popAfterCombat in his saved data). Turned on, "ok it
   worked". Then: "make it default on, and then we should show that its pending a swap somehow"; version 1.15.1 (his
   call, though it changes a default). previous/1.15.0 saved.
