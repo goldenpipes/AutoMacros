@@ -1,4 +1,4 @@
--- AutoMacros 1.14.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.15.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -223,7 +223,7 @@ end
 --   noComboFallback   Food / Water do not borrow Food & Drink items when out (0.136.0)
 -- ---------------------------------------------------------------------------
 SCHEMA = 2
-CLASSIFIER = 44 -- (44: Stratholme Holy Water; 43: Forever's mage imbue scrolls; 40 to 42: the built-in LISTED_ITEMS; 39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
+CLASSIFIER = 45 -- (45: energy and focus items on Restore Power; 44: Stratholme Holy Water; 43: Forever's mage imbue scrolls; 40 to 42: the built-in LISTED_ITEMS; 39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
 
 STYLE_DEFAULTS = {
     glowColor = { 1, 0.15, 0.15, 1 }, glowThickness = 3, glowTexture = "solid",
@@ -855,7 +855,8 @@ CATALOG = {
       set = "buff_class", oneBuff = true, scope = "character", placeholder = { item = 2458 } },
     { key = "explosives", name = "AM_Explosive", title = "Explosive", empty = "No Explosives", label = "explosives",
       set = "explosives", placeholder = { item = 4358 } },
-    { key = "ragepot", name = "AM_RagePot", title = "Rage Potion", empty = "No Rage Potion", label = "rage potions",
+    { key = "ragepot", name = "AM_RagePot", title = "Restore Power", empty = "No Power Items",
+      label = "rage, energy or focus items", oldNames = { "Rage Potion", "No Rage Potion" },
       set = "rage", placeholder = { item = 5631 } },
     { key = "bufffood", name = "AM_BuffFood", title = "Buff Food", empty = "No Buff Food", label = "buff food",
       set = "food_buff", placeholder = { item = 2680 } },

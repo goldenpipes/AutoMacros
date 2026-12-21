@@ -746,8 +746,40 @@ function RegisterDUI()
             plugin = "AutoMacros", label = "AutoMacros", defaults = {},
             options = { pages = Pages() },
         })
+        -- the mini cooldowns follow its cooldown number look when it changes
+        markTextLook = nil
+        if API.On then
+            API.On("SettingChanged", function(scope, path)
+                if (scope == "ActionBars" and type(path) == "string" and path:find("^look%.cooldown"))
+                    or (scope == "general" and (path == "font" or path == "textOutline")) then
+                    markTextLook = nil
+                    pcall(RefreshBandageMarks)
+                end
+            end)
+        end
     end)
     if not ok then Fail("DaylightUI page", err) end
+end
+
+-- The mini cooldowns' numbers as DaylightUI's action bars draw their cooldown
+-- numbers: font, outline, color (Action Bars: Cooldown number color), and its
+-- size scaled to the mark (the setting is for a whole button). nil without
+-- DaylightUI's action bars.
+DUI_MARK_SCALE = 0.7
+function DUIMarkText()
+    local API = DaylightUI and DaylightUI.API
+    if type(API) ~= "table" or not API.GetSetting then return nil end
+    local ok, color = pcall(API.GetSetting, "ActionBars", "look.cooldownTextColor")
+    if not ok or type(color) ~= "table" then return nil end
+    local _, size = pcall(API.GetSetting, "ActionBars", "look.cooldownSize")
+    local _, outline = pcall(API.GetSetting, "general", "textOutline")
+    local okF, font = pcall(API.Font)
+    return {
+        font = okF and type(font) == "string" and font or nil,
+        size = math.max(8, math.floor((type(size) == "number" and size or 14) * DUI_MARK_SCALE + 0.5)),
+        outline = type(outline) == "string" and outline or "OUTLINE",
+        color = color,
+    }
 end
 
 -- Opens our section in DaylightUI's window at page (a PAGES name); false when

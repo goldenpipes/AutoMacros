@@ -84,7 +84,10 @@ WORDS = {
     ["friendly"] = { "freundlich" }, ["party"] = { "gruppe" },
     ["maximum health"] = { "maximale gesundheit" },
     ["rage"] = { "wut" },
+    ["energy"] = { "energie" },
+    ["focus"] = { "fokus" },
     ["undead"] = { "untot" },
+    ["healself"] = { "heilt euch" },   -- (a trinket that heals you: Behemoth Bones)
     ["stat:strength"] = { "stärke" },
     ["stat:agility"] = { "beweglichkeit" },
     ["stat:stamina"] = { "ausdauer" },

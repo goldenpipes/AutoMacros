@@ -422,6 +422,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         return
     end
     if event == "PLAYER_REGEN_ENABLED" then
+        if next(pendingSwaps) then pcall(DoPendingSwaps) end
         if pending then
             Schedule("combat ended")
         end

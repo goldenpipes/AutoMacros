@@ -4,6 +4,19 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.15.0 - 2026-12-21
+
+### Added
+- Trinket 1 and Trinket 2 have a "Swap after combat" setting in Per-Button Overrides (off unless you turn it on): a trinket you pick in their popout during combat goes on as soon as combat ends.
+- Restore Health, Restore Mana and Restore Power use a worn trinket that restores it (Behemoth Bones), ahead of everything else while it is ready. While it cools down it sits grayed out at the end of the popout, and the button's mini cooldown shows its time (top left).
+- Popouts show each item's and spell's cooldown, such as a trinket you used and then swapped out.
+- Trinket 1 (or Trinket 2 when Trinket 1 is not on your bars) gets mini cooldowns along its top for every trinket you aren't wearing once it has 99 seconds or less left (up to four, soonest ready first).
+
+### Changed
+- Rage Potion is now **Restore Power**: rage, energy and focus items (Thistle Tea) share it. Your macro keeps its place on your bars.
+- Trinket popouts no longer show the trinkets in gray.
+- Mini cooldown times are centered on their icon, and white. With DaylightUI they follow its action bars' cooldown number color, font and outline, and change when you change them there.
+
 ## 1.14.1 - 2026-12-19
 
 ### Fixed

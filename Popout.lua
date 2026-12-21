@@ -294,6 +294,9 @@ function Entry(f, i)
         if not m then return end
         if m.kind == "mainhand" then RedrawSwaps() return end
         -- gear that is not worn yet is put on (not used), so the button can show its cooldown
+        if m.kind == "trinket" and not self.worn and InCombatLockdown() and SwapAfterCombat(m) then
+            QueueSwap(m.slot, self.itemID)
+        end
         if self.noPick then return end   -- (a lure or fishing item: used, the button keeps its pole)
         if self.unequipped and self.macroText then
             -- (a fishing pole: its macro put it on; made the button's pole below)
@@ -1029,6 +1032,7 @@ function OpenFlyoutItems(f, p, list, m, chosen)
         e.noPick = it.noPick     -- (a lure: used, never the button's item)
         e.lure = it.noPick and it.macro ~= nil
         e.tip = it.tip
+        e.worn = it.worn == true
         e.greater = isSpell and RightFor(m, it, SpellName(it.id)) or nil
         e.label = it.name   -- (icons buttons: no item or spell behind it)
         if it.texture or it.atlas then
@@ -1037,12 +1041,17 @@ function OpenFlyoutItems(f, p, list, m, chosen)
             e.unequipped = false
             pcall(e.icon.SetDesaturated, e.icon, false)
             e.count:SetText("")
+            ShowEntryCooldown(e)
         else
             e.icon:SetTexture(isSpell and (it.icon or SpellIcon(it.id)) or IconFor({ item = it.id }))
             e.unequipped = (not isSpell) and not it.starts and NeedsEquip(it.id)   -- grey until worn
-            pcall(e.icon.SetDesaturated, e.icon, e.unequipped and true or false)
+            -- gray: gear to put on first, or cooling down; never on the trinket
+            -- buttons (every one listed there is one you don't wear)
+            local gray = m.kind ~= "trinket" and (it.cooling or e.unequipped)
+            pcall(e.icon.SetDesaturated, e.icon, gray and true or false)
             local count = (not isSpell) and CountOf(it.id) or nil
             e.count:SetText((count and count > 1) and tostring(count) or "")
+            ShowEntryCooldown(e, isSpell, it.id)
         end
         ShowSchool(e, m.kind == "mainhand" and m.slot == 18 and it.id or nil)
         ShowRightIcon(e, e.greater, UsesReagents(m))
@@ -1490,8 +1499,26 @@ end
 STRATA_ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN",
     FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN_DIALOG" }
 
+-- The marks' numbers: DaylightUI's cooldown number look when it is there (its
+-- color, font, outline), else white in the game's small number font.
+markTextLook = nil   -- (false: none; nil: look again)
+function StyleMarkText(fs)
+    if markTextLook == nil then markTextLook = (DUIMarkText and DUIMarkText()) or false end
+    local t = markTextLook
+    if fs.styledFor == t then return end
+    fs.styledFor = t
+    local o = fs.origFont
+    if t and t.font then
+        pcall(fs.SetFont, fs, t.font, t.size, t.outline)
+    elseif o and o[1] then
+        pcall(fs.SetFont, fs, o[1], o[2], o[3])
+    end
+    local c = t and t.color or { 1, 1, 1 }
+    fs:SetTextColor(c[1] or 1, c[2] or 1, c[3] or 1)
+end
+
 -- One small mark (icon + seconds left under it) per bar button and corner.
-function BandageMark(store, b, corner, icon, expires)
+function BandageMark(store, b, corner, icon, expires, along)
     local f = store[b]
     if not f then
         f = CreateFrame("Frame", nil, UIParent)
@@ -1499,8 +1526,12 @@ function BandageMark(store, b, corner, icon, expires)
         f.icon:SetAllPoints()
         f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         f.time = f:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-        f.time:SetPoint("CENTER", f, "CENTER", 0, 0)   -- (the seconds on the icon)
-        f.time:SetTextColor(1, 0.82, 0)
+        -- the seconds, centered on the icon
+        f.time:SetPoint("TOPLEFT", f, "TOPLEFT", -4, 0)
+        f.time:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 4, 0)
+        f.time:SetJustifyH("CENTER")
+        f.time:SetJustifyV("MIDDLE")
+        f.time.origFont = { f.time:GetFont() }
         local acc = 0
         f:SetScript("OnUpdate", function(self, elapsed)
             acc = acc + elapsed
@@ -1518,7 +1549,9 @@ function BandageMark(store, b, corner, icon, expires)
     f:SetSize(size, size)
     f:ClearAllPoints()
     -- half above the button's top edge, so it covers only half as much (Lewis)
-    f:SetPoint(corner, b, corner, corner == "TOPLEFT" and 2 or -2, size / 2)
+    -- (along: the how-manyth in a row going right from the corner)
+    f:SetPoint(corner, b, corner, (corner == "TOPLEFT" and 2 or -2) + (along or 0) * size, size / 2)
+    StyleMarkText(f.time)
     f.icon:SetTexture(icon)
     f.expires = expires
     BandageMarkTick(f)
@@ -1541,7 +1574,7 @@ end
 
 -- The buttons with mini cooldowns, and whether button m shows them: its own
 -- choice (Per-Button Overrides) else the global one (Popout page, on by default).
-MINI_BUTTONS = { bandage = true, healthpot = true }
+MINI_BUTTONS = { bandage = true, healthpot = true, manapot = true, ragepot = true, trinket1 = true, trinket2 = true }
 
 function MiniCooldownsOn(m)
     local t, own = DB().popMini, nil
@@ -1554,6 +1587,15 @@ function RefreshBandageMarks()
     local icon, expires, looked   -- (Recently Bandaged: only asked with a Bandage button on your bars)
     HideStale(bandageMarks)
     HideStale(spellCooldownMarks)
+    HideStale(trinketMarks)
+    for i = 1, TRINKET_ROW_MAX do HideStale(trinketRowMarks[i]) end
+    -- the trinket cooldown row goes on one trinket button: Trinket 1 if it is on
+    -- your bars (with mini cooldowns), else Trinket 2
+    local rowKey
+    for _, b in ipairs(ourButtons) do
+        local m = ourButtons[b]
+        if m and m.kind == "trinket" and b:IsVisible() and MiniCooldownsOn(m) and rowKey ~= "trinket1" then rowKey = m.key end
+    end
     HideStale(makeFlashes)
     for _, b in ipairs(ourButtons) do
         local m = ourButtons[b]
@@ -1582,9 +1624,72 @@ function RefreshBandageMarks()
         elseif spellCooldownMarks[b] then
             spellCooldownMarks[b]:Hide()
         end
+        -- top left on Restore Health / Mana / Power: a worn trinket's cooldown,
+        -- unless the button is that trinket (it shows its own)
+        local tIcon, tReady
+        if minis and RESTORE_SETS[m.set] and b:IsVisible() then tIcon, tReady = TrinketCooling(m) end
+        if tIcon then
+            BandageMark(trinketMarks, b, "TOPLEFT", tIcon, tReady)
+        elseif trinketMarks[b] then
+            trinketMarks[b]:Hide()
+        end
+        -- the trinket buttons: every trinket in the popout that is cooling down,
+        -- in a row from the top left, soonest ready first
+        local cooling = minis and m.key == rowKey and b:IsVisible() and UnwornCooling(m) or nil
+        for i = 1, TRINKET_ROW_MAX do
+            local c = cooling and cooling[i]
+            if c then
+                BandageMark(trinketRowMarks[i], b, "TOPLEFT", c.icon, c.ready, i - 1)
+            elseif trinketRowMarks[i][b] then
+                trinketRowMarks[i][b]:Hide()
+            end
+        end
         -- and it flashes while it would make a healthstone (none carried)
         local r = health and report[m.name]
         MakeFlash(b, r and r.making == true)
+    end
+end
+
+-- A popout entry's cooldown swipe, set when the popout opens (the frame then
+-- runs by itself); none for the global cooldown or an entry without an item / spell.
+function ShowEntryCooldown(e, isSpell, id)
+    local s, d
+    if id then
+        if isSpell then
+            if C_Spell and C_Spell.GetSpellCooldown then
+                local ok, info = pcall(C_Spell.GetSpellCooldown, id)
+                if ok and type(info) == "table" then s, d = info.startTime, info.duration end
+            elseif GetSpellCooldown then
+                local ok, a, b = pcall(GetSpellCooldown, id)
+                if ok then s, d = a, b end
+            end
+        else
+            local get = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+            if get then
+                local ok, a, b = pcall(get, id)
+                if ok then s, d = a, b end
+            end
+        end
+        if not (Readable(s) and Readable(d)) or type(s) ~= "number" or type(d) ~= "number"
+            or s <= 0 or d <= 1.5 then
+            s = nil
+        end
+    end
+    local cd = e.cooldown or e.Cooldown
+    if not cd then
+        if not s then return end
+        local ok, c = pcall(CreateFrame, "Cooldown", nil, e, "CooldownFrameTemplate")
+        if not ok or not c then return end
+        e.cooldown, cd = c, c
+    end
+    -- over the icon as it is drawn now (the template's sits at its own size)
+    cd:ClearAllPoints()
+    cd:SetAllPoints(e.icon)
+    if s then
+        pcall(cd.SetCooldown, cd, s, d)
+        cd:Show()
+    else
+        pcall(cd.Clear or cd.Hide, cd)
     end
 end
 
@@ -1601,6 +1706,57 @@ end
 
 -- The healthstone cooldown for the Restore Health button: icon, ready time,
 -- or nil (none cooling, or the button uses a healthstone itself).
+trinketMarks = {}   -- Restore Health: a healing trinket's cooldown, top left
+
+function TrinketCooling(m)
+    local r = report[m.name]
+    for id in pairs(restoreTrinkets) do
+        local sets = trinketRestores[id]
+        if sets and sets[m.set] and not (r and r.id == id) then
+            local left = ItemCooldownLeft(id)
+            if left > 0 then return IconFor({ item = id }), GetTime() + left end
+        end
+    end
+    return nil
+end
+
+TRINKET_ROW_MAX = 4
+trinketRowMarks = {}
+rowWake, rowWakeAt = 0, nil
+for i = 1, TRINKET_ROW_MAX do trinketRowMarks[i] = {} end
+function UnwornCooling(m)
+    local out, seen, later = nil, {}, nil
+    for _, e in ipairs(flyoutItems[m.name] or {}) do
+        local id = e.id
+        if id and not seen[id] and not e.spell and id ~= WornIn(13) and id ~= WornIn(14) then
+            seen[id] = true
+            local left = ItemCooldownLeft(id)
+            -- only once it is almost ready (99 s or less); look again then
+            if left > SHORT_COUNTDOWN then
+                later = math.min(later or left, left)
+            elseif left > 0 then
+                out = out or {}
+                out[#out + 1] = { icon = IconFor({ item = id }), ready = GetTime() + left }
+            end
+        end
+    end
+    if out then table.sort(out, function(x, y) return x.ready < y.ready end) end
+    if later and C_Timer and C_Timer.After then
+        local at = GetTime() + later - SHORT_COUNTDOWN
+        if not (rowWakeAt and math.abs(rowWakeAt - at) < 0.5) then
+            rowWakeAt = at
+            rowWake = rowWake + 1
+            local mine = rowWake
+            C_Timer.After(later - SHORT_COUNTDOWN + 0.1, function()
+                if mine ~= rowWake then return end
+                rowWakeAt = nil
+                pcall(RefreshBandageMarks)
+            end)
+        end
+    end
+    return out
+end
+
 function HealthstoneCooling(m)
     local rank = MADE and MADE.hpot and MADE.hpot.rank
     if type(rank) ~= "table" then return nil end
@@ -1873,7 +2029,7 @@ function SyncEventFrames()
     -- (aspect overlays; Recently Bandaged only needs your auras)
     SetEventsOn(ActiveIconFrame, aspects, OVERLAY_EVENTS, { UNIT_AURA = "player" })
     SetEventsOn(AuraFrame, bandage and not aspects, nil, { UNIT_AURA = "player" })
-    SetEventsOn(CooldownFrame, marks or next(cooldownSpell) ~= nil, { "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN" })
+    SetEventsOn(CooldownFrame, marks or next(cooldownSpell) ~= nil or next(restoreTrinkets) ~= nil, { "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN" })
     SetEventsOn(HealthstoneWatch, health, nil, { UNIT_SPELLCAST_SUCCEEDED = "player" })
     SetEventsOn(CollectionFrame, collection, COLLECTION_EVENTS)
     local watch = bombs and UndeadItemCarried()

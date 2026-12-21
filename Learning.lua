@@ -420,7 +420,7 @@ function Classify(id)
                 local costAt = WordAt(low, "at the cost of")
                 if HasWord(costAt and low:sub(1, costAt - 1) or low, "health", HEALTH) then health = true end
                 if HasWord(low, "mana", MANA) then mana = true end
-                if low:find("%f[%a]rage%f[%A]") or HasLocalWord(low, "rage") then rage = true end   -- the word, not "average"
+                if NamesPower(low) then rage = true end   -- rage, energy or focus (Thistle Tea)
                 if HasWord(low, "damage") then damage = true end
                 if damage and HasWord(low, "inflict", "does ", "causes", "burning", "deals") then hurts = true end
                 -- "Steals 75 to 125 life from target enemy." (Faintly Glowing Skull 4945)

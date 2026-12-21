@@ -420,13 +420,92 @@ function TrinketList(slot, have)
             else
                 e.score = (HasUse(id) and 1e9 or 0) + id
                 e.macro = "/equipslot " .. slot .. " item:" .. id
-                e.tip = "Click to wear it in this slot (not in combat)"
+                local after = SwapAfterCombat({ kind = "trinket", key = slot == 13 and "trinket1" or "trinket2" })
+                e.tip = after and "Click to wear it in this slot (in combat: when it ends)"
+                    or "Click to wear it in this slot (not in combat)"
             end
             list[#list + 1] = e
         end
     end
     table.sort(list, function(x, y) return x.score > y.score end)
     return list, worn
+end
+
+-- Rage, energy or focus in a "Use:" line (the word, not "average"; "Instantly
+-- restores 100 energy": Thistle Tea). Shared by Classify and the trinkets below.
+function NamesPower(low)
+    return low:find("%f[%a]rage%f[%A]") ~= nil or HasLocalWord(low, "rage")
+        or low:find("%f[%a]energy%f[%A]") ~= nil or HasLocalWord(low, "energy")
+        or low:find("%f[%a]focus%f[%A]") ~= nil or HasLocalWord(low, "focus")
+end
+
+-- What a trinket's Use effect restores, like a potion: { hpot = true, mpot =
+-- true, rage = true } (rage: any power); read from its tooltip once per
+-- session, nil until the tooltip has loaded.
+RESTORE_SETS = { hpot = true, mpot = true, rage = true }
+trinketRestores = {}
+function TrinketRestores(id)
+    if trinketRestores[id] ~= nil then return trinketRestores[id] end
+    if not IsTrinket(id) then return {} end
+    local lines = TooltipLines(id)
+    if not lines or #lines < 2 then return nil end
+    local use, sets = ITEM_SPELL_TRIGGER_ONUSE or "Use:", {}
+    for _, text in ipairs(lines) do
+        if text:find(use, 1, true) and text:find("%d") then
+            local low = LowerText(text)
+            local costAt = WordAt(low, "at the cost of")
+            if costAt then low = low:sub(1, costAt - 1) end
+            local restore = HasWord(low, "restore", "heals")
+            if (restore and HasWord(low, "health", HEALTH))
+                or HasWord(low, "heals you", "heals the user", "healing yourself", "heal yourself") or HasLocalWord(low, "healself") then
+                sets.hpot = true
+            end
+            if HasWord(low, "restore") and HasWord(low, "mana", MANA) then sets.mpot = true end
+            -- ("Instantly increases your energy by 60": Renataki's Charm; not regeneration)
+            if (HasWord(low, "restore", "gain", "generate", "instantly increases") or (HasWord(low, "increases your")
+                and not HasWord(low, "regenerat"))) and NamesPower(low) then
+                sets.rage = true
+            end
+        end
+    end
+    trinketRestores[id] = sets
+    return sets
+end
+
+-- Restore Health / Mana / Power: your worn trinkets that restore it. Ready ->
+-- first (the button uses it); cooling down -> after the items, grayed in the
+-- popout, and the button looks again when it is ready.
+restoreTrinkets = {}   -- worn trinket ID -> whether it was cooling (emptied by ForgetSpells)
+trinketWake = {}       -- trinket ID -> its newest wake-up timer
+function AddRestoreTrinkets(list, set)
+    local listed = {}
+    for _, e in ipairs(list) do listed[e.id] = true end
+    local items = #list
+    for _, slot in ipairs({ 13, 14 }) do
+        local id = WornIn(slot)
+        local sets = id and not listed[id] and TrinketRestores(id)
+        if sets and sets[set] then
+            listed[id] = true
+            local left = ItemCooldownLeft(id)
+            local seen = restoreTrinkets[id]
+            restoreTrinkets[id] = left > 0
+            local e = { id = id, noPick = true, restoreTrinket = true, cooling = left > 0, score = 0 }
+            if left > 0 then
+                items = items + 1
+                table.insert(list, items, e)
+                if seen == nil and C_Timer and C_Timer.After then   -- (once per trinket per update)
+                    local mine = (trinketWake[id] or 0) + 1
+                    trinketWake[id] = mine
+                    C_Timer.After(left + 0.2, function()
+                        if mine == trinketWake[id] then Schedule("trinket ready") end
+                    end)
+                end
+            else
+                table.insert(list, 1, e)
+                items = items + 1
+            end
+        end
+    end
 end
 
 -- The trinket button's macro: uses what is worn in the slot; with nothing worn
@@ -918,6 +997,7 @@ end
 -- several buttons ask about the same ones.
 knownSpell, knownName = {}, {}
 function ForgetSpells()
+    for k in pairs(restoreTrinkets) do restoreTrinkets[k] = nil end
     knownSpell, knownName = {}, {}
     portalByPlace = nil
 end
@@ -1363,6 +1443,31 @@ function CanWear(id)
     return not ok or can ~= false
 end
 
+-- Trinket buttons: a trinket picked in combat goes on when combat ends
+-- (Per-Button Overrides, off unless set).
+function SwapAfterCombat(m)
+    local t = DB().popAfterCombat
+    return m ~= nil and m.kind == "trinket" and type(t) == "table" and t[m.key] == true
+end
+
+pendingSwaps = {}   -- slot -> item ID to put on when combat ends
+
+function QueueSwap(slot, id)
+    pendingSwaps[slot] = id
+    Note(ItemRef(id) .. " goes on when combat ends")
+end
+
+-- (PLAYER_REGEN_ENABLED) the trinkets picked in combat, if still carried
+function DoPendingSwaps()
+    for slot, id in pairs(pendingSwaps) do
+        pendingSwaps[slot] = nil
+        if WornIn(slot) ~= id and CountOf(id) > 0 then
+            local fn = (C_Item and C_Item.EquipItemByName) or EquipItemByName
+            if not (fn and pcall(fn, id, slot)) then Print(ItemRef(id) .. ": could not be equipped") end
+        end
+    end
+end
+
 function EquipByID(id)
     local fn = (C_Item and C_Item.EquipItemByName) or EquipItemByName
     if not fn then return false end
@@ -1453,6 +1558,8 @@ function BodyMatches(m, body)
     if m.set == nil then return false end
     for id in body:gmatch("item:(%d+)") do
         if InSet(m.set, tonumber(id)) then return true end
+        local sets = RESTORE_SETS[m.set] and trinketRestores[tonumber(id)]
+        if sets and sets[m.set] then return true end   -- (a worn trinket that restores it)
     end
     return false
 end

@@ -13,6 +13,13 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.15.0** (2026-12-21)
+- **Swap after combat** for the trinket buttons (Per-Button Overrides): a trinket picked in combat goes on when it ends.
+- **Restore Health / Mana / Power** use a worn trinket that restores it first whenever it is ready.
+- **Restore Power** (was Rage Potion): rage, energy and focus items such as Thistle Tea.
+- **Cooldowns in popouts**, and mini cooldowns on Trinket 1 for the trinkets you aren't wearing.
+- Mini cooldown numbers follow **DaylightUI**'s cooldown number color and font.
+
 **1.14.1** (2026-12-19)
 - Items in your reagent bag (Demonic Rune) show on their buttons.
 - **Stratholme Holy Water** is on Explosives, crossed out while your target isn't undead.
@@ -171,7 +178,7 @@ you like: no extra bar to place, unlike AutoBar.
 |---|---|---|---|---|---|---|
 | Restore Health | Food | Agility, Intellect, Stamina, Strength, Spirit | Hearth/Teleport | Trinket 1, Trinket 2 (use it; swap trinkets in the popout) | Class Buffs (Druid, Mage, Priest) | Raid Marker (left-click marks your target, right-click places it on the ground; pings too) |
 | Restore Mana | Water | Armor, Resistance, Haste, Spell Power | Quest Item | Weapon Swap (two-hander, or one-hander and shield / second weapon) | Mage Comprehend scrolls |  |
-| Rage Potion | Food & Drink | Other Buffs | Explosives | Main Hand (swaps between your last two main-hand weapons) | Warlock Summon Demon |  |
+| Restore Power (rage, energy, focus) | Food & Drink | Other Buffs | Explosives | Main Hand (swaps between your last two main-hand weapons) | Warlock Summon Demon |  |
 | Bandage | Buff Food | Flask | Professions | Ranged Weapon (swaps between two wands, bows, guns or relics) | Hunter Aspects |  |
 | Debuff Cure | | Weapon Buff | Tracking | | Paladin Blessings (right-click: Greater Blessing), Paladin Seals (right-click: Judgement) |  |
 | | | Enemy Debuff (nets, glue, Bag of Marbles) | Utility Buff (speed, immunity, escapes) | | Shields (Paladin, Priest, Mage, Warlock) |  |

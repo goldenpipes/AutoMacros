@@ -362,7 +362,7 @@ end
 -- keep their full names (title): a bare "Agility" or "Health" could clash with
 -- a macro of your own.
 UI.SHORT = {
-    healthpot = "Health", manapot = "Mana", ragepot = "Rage",
+    healthpot = "Health", manapot = "Mana", ragepot = "Power",
     agility = "Agility", intellect = "Intellect", stamina = "Stamina", strength = "Strength",
     spirit = "Spirit", armor = "Armor", otherbuff = "Other", weaponbuff = "Weapon", cure = "Cure",
     haste = "Haste",
@@ -726,6 +726,11 @@ function UI.OwnPopoutItems()
                 return v
             end,
             function() pcall(RefreshBandageMarks) end),
+        -- trinkets: a pick in combat goes on when combat ends
+        UI.OwnSetting({ type = "toggle", label = "Swap after combat",
+                when = picked(function(e) return e.kind == "trinket" end) },
+            "popAfterCombat", function(e) return SwapAfterCombat(e) end,
+            function(v) return v and true or nil end),
         -- spell buttons: leave out the spells already on your bars (Seals: on)
         UI.OwnSetting({ type = "toggle", label = "Leave out spells on your bars",
                 when = picked(function(e) return e.kind == "spells" end) },

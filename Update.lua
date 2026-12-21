@@ -99,6 +99,12 @@ end
 -- A cooldown started or ended: update when a watched button's state no longer
 -- matches what it shows (only the few cooldownSwap buttons are looked at).
 function CooldownWatch()
+    for id, was in pairs(restoreTrinkets) do
+        if (ItemCooldownLeft(id) > 0) ~= was then
+            Schedule("trinket cooldown")
+            return
+        end
+    end
     for name, spell in pairs(cooldownSpell) do
         local cooling = SpellCooldownLeft(spell) > 0
         if cooling ~= (cooldownSeen[name] == true) then
@@ -113,7 +119,7 @@ CooldownFrame = CreateFrame("Frame")
 cooldownQueued = false
 function RunCooldownWatch()
     cooldownQueued = false
-    if next(cooldownSpell) then pcall(CooldownWatch) end
+    if next(cooldownSpell) or next(restoreTrinkets) then pcall(CooldownWatch) end
     pcall(RefreshBandageMarks)   -- (the Bandage button's cooldown icon, Popout.lua)
 end
 CooldownFrame:SetScript("OnEvent", function(_, event)
@@ -329,6 +335,7 @@ function UpdateCore()
                 end)
             end
             if PopOrder(m) == "auto" then AutoOrder(list, made) end
+            if RESTORE_SETS[m.set] then AddRestoreTrinkets(list, m.set) end
             -- the button's spells you know, after the items (Shields: before them),
             -- saved as negative picks, or by name
             for i, s in ipairs(KnownSpells(m)) do
@@ -343,6 +350,9 @@ function UpdateCore()
             flyoutItems[m.name] = list
             local entry
             id, entry = Chosen(m, list)
+            -- a worn trinket that restores it and is ready comes before any choice
+            local trinketFirst = list[1] ~= nil and list[1].restoreTrinket and not list[1].cooling
+            if trinketFirst then id, entry = list[1].id, list[1] end
             spellUsed = entry ~= nil and entry.spell == true
             -- Bandage: the picked spell (Cannibalize, Rapid Regeneration) cooling
             -- down -> your best bandage until it is ready (CooldownSwap)
@@ -352,7 +362,7 @@ function UpdateCore()
             -- Water and Food (made.rightClick): a right-click always makes more
             local right = create and made and made.rightClick
             rightCast[m.name] = right and create or nil   -- (for its tooltip, see RightClickHint)
-            if create and not carried then
+            if create and not carried and not trinketFirst then
                 -- you can make one and carry none: the button makes one, Shift+click
                 -- uses the item chosen from what you do carry
                 making = true
