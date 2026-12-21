@@ -68,6 +68,11 @@ Per version / feature, newest versions first after the older "where things stand
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
 
 ## 1.15.0 - trinkets swap after combat (2026-12-19)
+- **Released 2026-12-21** as a full release: commit 826b8c5, gh release v1.15.0, CurseForge upload run 50882275969
+  (file id 10508432, release). CurseForge description: 1.15.0 block inserted (WYSIWYG nodes) and the table's Rage
+  Potion cell -> "Restore Power (rage, energy, focus)"; saved and checked in the editor (the public page was still
+  cached right after). Still untested in game: Swap after combat, a cooling restore trinket, Restore Power with energy /
+  focus items, mana and power trinkets.
 - Lewis (2026-12-21): a used then swapped-out trinket (Chained Essence of Eranikus) showed no cooldown in the popout:
   popout entries had no cooldown swipe at all. `ShowEntryCooldown(e, isSpell, id)` sets the template's cooldown frame
   (or makes one) in OpenFlyoutItems, once per open; skips the GCD (<= 1.5 s). Then "a mini cooldown for it if its not
