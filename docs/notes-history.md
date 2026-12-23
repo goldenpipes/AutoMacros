@@ -67,6 +67,20 @@ Per version / feature, newest versions first after the older "where things stand
 - .build.info now (2026-10-29): Forever 1.60.1.70685, retail 12.1.5.70575, Era
   1.15.9.70576, Anniversary 2.5.6.70577, MoP 5.5.4.70631.
 
+## 1.16.0 - combine food and water, EUI two columns, Druid cancelform (2026-12-22)
+- **Released 2026-12-22** as a full release: commit c478ab0, gh release v1.16.0, CurseForge upload run 51238122889
+  (file id 10540562, release). CurseForge description: Lewis pastes the short links-only text himself now.
+- Druid /cancelform in the Mount macro (Jayshua's comment); not tested (no druid with a mount).
+- ComboFood (db.comboFood): Food and Water hidden/off, Food & Drink takes CombinedFood (combo, food, water).
+- EUI: Buttons page categories in two columns (UI.EUIColumns, amOneCol: one setting per row, drawers in the
+  column); icon 20 px in from the row's left (switch's SIDE_PAD), preview centered (Hang edge's third value).
+  One sidebar module per page (UI.EUIModuleKey, UI.EUIShowingOurs). Empty DualRow halves use BlankRowCfg
+  (the old "spacer" half may have been the reported SetPoint error; unconfirmed).
+- Food & Drink order Buff Food, switch, Food, Water, Food & Drink, note with an Enriched Manna Biscuit link
+  (UI.SetNote, hover tooltip; DUI note is a CustomRow with fits = true or its card goes wide).
+- Morning Glory Dew 8766 listed as water on Forever (CLASSIFIER 46) for LikeTheMountain; Lewis's own Dew
+  ("Use: Restores ### mana") was recognized fine, so the cause on his client is unknown.
+
 ## 1.15.1 - swap after combat on by default, pending mark (2026-12-21)
 - **Released 2026-12-21** as a full release: commit 66909ff, gh release v1.15.1, CurseForge upload run 50925491887
   (file id 10513285, release). CurseForge description: 1.15.1 block inserted (WYSIWYG nodes), saved.
