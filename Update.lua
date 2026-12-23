@@ -315,7 +315,7 @@ function UpdateCore()
                 body = UseBody(id)
             end
         else
-            local list = Candidates(have, m.set)
+            local list = (m.set == "combo" and ComboFood()) and CombinedFood(have) or Candidates(have, m.set)
             local made = MADE[m.set]
             local create, carried, createID = MadeCreate(m.set, have)
             -- out of food (water): use Food & Drink instead, unless switched off.

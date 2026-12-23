@@ -625,6 +625,40 @@ end
 -- and an arrow that opens the button's overrides under the row (its drawer), with
 -- its popout hanging from the icon left of them.
 -- Open or not: UI.openKeys.
+-- a section's note under its buttons; item.noteItem: an item id whose link it
+-- shows (%s in the note), with its tooltip on hover
+function UI.SetNote(fs, item)
+    local ok, err = pcall(UI.FillNote, fs, item)
+    if not ok then
+        fs:SetText((tostring(Loc(item.note)):gsub("%%s", "Enriched Manna Biscuit")))
+        Fail("note", err)
+    end
+end
+
+function UI.FillNote(fs, item)
+    local text = Loc(item.note)
+    if item.noteItem then
+        local id = item.noteItem
+        local name, _, link = ItemInfo(id)
+        if not link and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+        text = text:format(link or ("|cff1eff00[" .. (name or "Enriched Manna Biscuit") .. "]|r"))
+        local hit = fs.amHit
+        if not hit then
+            hit = CreateFrame("Frame", nil, fs:GetParent())
+            hit:SetAllPoints(fs)
+            hit:EnableMouse(true)
+            hit:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. id)
+                GameTooltip:Show()
+            end)
+            hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            fs.amHit = hit
+        end
+    end
+    fs:SetText(text)
+end
+
 UI.DRAWER_SIDE, UI.DRAWER_MIN = 72, 170   -- the popout's width, a drawer's least height
 
 local function DrawerTip()
@@ -696,7 +730,7 @@ function UI.BuildButtonRows(parent, item, x, y, pw, refreshers)
         note = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         note:SetWidth(pw - x - 20)
         note:SetJustifyH("LEFT")
-        note:SetText(Loc(item.note))
+        UI.SetNote(note, item)
     end
     function box.Layout()
         local at = 0
@@ -744,18 +778,37 @@ end
 -- icon in the margin left of the name, the arrow left of the switch. The page is
 -- built again when a drawer opens or closes (UI.ToggleDrawers). Returns the
 -- height, or nil where its rows can't be made.
+-- An empty right half for a DualRow (EllesmereUI's own, where it has one).
+function UI.BlankHalf()
+    if EllesmereUI and EllesmereUI.BlankRowCfg then
+        local ok, cfg = pcall(EllesmereUI.BlankRowCfg)
+        if ok and type(cfg) == "table" then return cfg end
+    end
+    return { type = "spacer" }
+end
+
 function UI.BuildEUIButtonRows(parent, item, y, pw, tx, Native, refreshers)
     local top = y
-    local ix = tx - UI.ROW_ICON - 6
+    -- a button's icon as far in from its row's left end as the switch is from
+    -- the right end (EllesmereUI's SIDE_PAD, 20), its name after it
+    local pad = tonumber(EllesmereUI.CONTENT_PAD) or 45
+    local ix = pad + 20
+    -- (in a column, UI.EUIColumns, a button's row is the column's full width)
+    local oneCol = parent.amOneCol
     for i, e in ipairs(item.entries) do
         local h, row = Native("DualRow", y, { type = "toggle", text = Loc(UI.Name(e)),
             getValue = function() return Enabled(e) end,
-            setValue = function(v) UI.SetEnabled(e, v) end }, { type = "spacer" })
+            setValue = function(v) UI.SetEnabled(e, v) end }, (not oneCol) and UI.BlankHalf() or nil)
         if not h then
             if i == 1 then return nil end
             break
         end
         local region = type(row) == "table" and row._leftRegion or nil
+        local label = region and region._label
+        if label and label.ClearAllPoints then
+            label:ClearAllPoints()
+            label:SetPoint("LEFT", region, "LEFT", 20 + UI.ROW_ICON + 8, 0)
+        end
         local on = region or parent
         local b = MakeExpander(on, function() UI.ToggleDrawers({ e.key }) end, DrawerTip)
         b:SetFrameLevel((on:GetFrameLevel() or 1) + 5)
@@ -778,6 +831,7 @@ function UI.BuildEUIButtonRows(parent, item, y, pw, tx, Native, refreshers)
         if icon and UI.openKeys[e.key] then
             -- (its rows keep a margin of their own, which is where the popout hangs)
             local list = CreateFrame("Frame", nil, parent)
+            list.amOneCol = oneCol
             list:SetPoint("TOPLEFT", parent, "TOPLEFT", UI.DRAWER_SIDE + 10, y)
             list:SetSize(pw - UI.DRAWER_SIDE - 10, 10)
             local ok, bottom = pcall(BuildPage, list, { items = UI.OwnItems(e.key) }, 20, 0, true)
@@ -788,7 +842,11 @@ function UI.BuildEUIButtonRows(parent, item, y, pw, tx, Native, refreshers)
             local dh = math.max(UI.DRAWER_MIN, -bottom)
             list:SetHeight(dh)
             refreshers[#refreshers + 1] = function() if list.amRefresh then list.amRefresh() end end
-            UI.Hang(icon, list, dh - 4, UI.ColumnLeftOf(list))
+            -- the preview centered between the row's left end and the drawer's rows
+            UI.Hang(icon, list, dh - 4, function()
+                local l, sc = list:GetLeft(), list:GetEffectiveScale()
+                if l then return (l + pad) * sc, (UI.DRAWER_SIDE + 10) * sc, true end
+            end)
             y = y - dh - 10
         end
     end
@@ -797,7 +855,7 @@ function UI.BuildEUIButtonRows(parent, item, y, pw, tx, Native, refreshers)
         note:SetPoint("TOPLEFT", parent, "TOPLEFT", tx, y - 4)
         note:SetWidth(pw - 2 * tx)
         note:SetJustifyH("LEFT")
-        note:SetText(Loc(item.note))
+        UI.SetNote(note, item)
         y = y - 30
     end
     return top - y
@@ -863,6 +921,63 @@ function UI.ResetArrow(parent, x, y, item, refreshers)
     refreshers[#refreshers + 1] = update
 end
 
+-- The Buttons page on EllesmereUI: its categories in two columns, as on
+-- DaylightUI's window, each laid out on its own (one button to a row, drawers
+-- inside the column). Next(h) gives the shorter column; Bottom() the y under both.
+function UI.EUIColumns(into, y0)
+    if into.amCols then
+        for _, f in ipairs(into.amCols) do f:Hide() end
+    end
+    local pw = (into:GetWidth() or 0) > 0 and into:GetWidth() or UI.CONTENT_W + 40
+    -- EllesmereUI's rows sit CONTENT_PAD in from their frame's sides: each column
+    -- keeps the page's outer margin, with GAP each side of the middle (room for
+    -- the right column's icons)
+    local pad = tonumber(EllesmereUI and EllesmereUI.CONTENT_PAD) or 45
+    local GAP = 30
+    local mid = math.floor(pw / 2)
+    local colW = mid - GAP + pad
+    local cols = {}
+    for i = 1, 2 do
+        local f = CreateFrame("Frame", nil, into)
+        f:SetPoint("TOPLEFT", into, "TOPLEFT", i == 1 and 0 or (mid + GAP - pad), y0)
+        f:SetSize(colW, 10)
+        f.amOneCol = true
+        f.amY = 0
+        cols[i] = f
+    end
+    local div = cols[1]:CreateTexture(nil, "ARTWORK")
+    div:SetColorTexture(1, 1, 1, 0.06)
+    div:SetWidth(1)
+    div:SetPoint("TOPLEFT", cols[1], "TOPLEFT", mid, -10)
+    div:SetPoint("BOTTOMLEFT", cols[1], "BOTTOMLEFT", mid, 10)
+    into.amCols = cols
+    local t = {}
+    function t.Next()
+        return (cols[2].amY > cols[1].amY) and cols[2] or cols[1]
+    end
+    function t.Placed(f, newY)
+        f.amY = newY
+        local low = math.min(cols[1].amY, cols[2].amY)
+        for _, c in ipairs(cols) do c:SetHeight(math.max(10, -low)) end
+    end
+    function t.Bottom()
+        return y0 + math.min(cols[1].amY, cols[2].amY)
+    end
+    return t
+end
+
+-- does this section go in a column on EllesmereUI's Buttons page?
+function UI.ColumnSection(section)
+    if not section.name then return false end
+    local items = type(section.items) == "table" and section.items or {}
+    local rows = false
+    for _, item in ipairs(items) do
+        if item.type == "customrows" then return false end
+        if item.type == "buttonrows" then rows = true end
+    end
+    return rows
+end
+
 -- Builds one section into parent, starting at y0 (negative = down), and returns
 -- the y below its last row. native: parent is an EllesmereUI page, so its own
 -- widgets are used (any that fail fall back to ours). No group.name: no heading.
@@ -894,7 +1009,7 @@ function BuildPage(parent, group, x0, y0, native)
     -- (items may be a function: a list made when the page is built)
     local groupItems = type(group.items) == "function" and group.items() or group.items
     for _, item in ipairs(groupItems) do
-        if (item.when and not item.when()) or (item.euiOnly and not W) then
+        if (item.when and not item.when()) or (item.euiOnly and not W) or (item.blizzOnly and W) then
             -- not shown with the current look
         elseif item.type == "eui" or (item.type == "row" and W) then
             -- (EllesmereUI's page pairs a row's items by itself)
@@ -917,12 +1032,20 @@ function BuildPage(parent, group, x0, y0, native)
     local tx = native and (tonumber(EllesmereUI and EllesmereUI.CONTENT_PAD) or 45) + 20 or lx
     local tw = pw - tx - (native and tx or 20)
     -- the buttons of this section: an arrow by its heading opens or closes all their drawers
+    -- (one arrow for all of them, where a section has more than one list)
+    local allEntries
     for _, item in ipairs(items) do
-        if item.type == "buttonrows" and group.name then
+        if item.type == "buttonrows" then
+            allEntries = allEntries or {}
+            for _, e in ipairs(item.entries) do allEntries[#allEntries + 1] = e end
+        end
+    end
+    for _, item in ipairs(allEntries and group.name and { { entries = allEntries } } or {}) do
+        do
             local ex, update = UI.ExpandAll(parent, item.entries)
             if header then
                 ex:SetFrameLevel(header:GetFrameLevel() + 5)
-                ex:SetPoint("RIGHT", header, "RIGHT", -tx, 0)
+                ex:SetPoint("RIGHT", header, "RIGHT", -tx - 6, 0)
             else
                 ex:SetPoint("TOPRIGHT", parent, "TOPLEFT", pw - 10, y0 - 8)
             end
@@ -935,7 +1058,12 @@ function BuildPage(parent, group, x0, y0, native)
         local rowH
         if item.type == "toggle" then
             rowH = Native("Toggle", item.label, y, item.get, item.set)
-            if not rowH then
+            if not rowH and item.rowStyle then
+                -- (on the Buttons tab: its checkbox in line with the buttons' own, the label after it)
+                refreshers[#refreshers + 1] = MakeToggle(parent, lx + UI.ROW_ICON + 14, y - 9, item.get, item.set).refresh
+                MakeLabel(parent, item.label, lx + UI.ROW_ICON + 42, y - 11, 400)
+                rowH = ROW - 2
+            elseif not rowH then
                 MakeLabel(parent, item.label, lx, y - 2)
                 refreshers[#refreshers + 1] = MakeToggle(parent, ctlX, y, item.get, item.set).refresh
             end
@@ -1099,7 +1227,15 @@ function BuildPage(parent, group, x0, y0, native)
     while i <= #items do
         local item, nxt = items[i], items[i + 1]
         local rowH
-        if W and UI.Pairable(item) and nxt and UI.Pairable(nxt) and not item.half then
+        if W and parent.amOneCol and UI.Pairable(item) then
+            -- in a column (UI.EUIColumns): one setting to a row, the column's width
+            local row
+            rowH, row = Native("DualRow", y, UI.NativeCfg(item), nil)
+            if rowH then
+                UI.InlineSwatch(row and row._leftRegion, item)
+                UI.MultiDropdown(row and row._leftRegion, item)
+            end
+        elseif W and UI.Pairable(item) and nxt and UI.Pairable(nxt) and not item.half then
             local row
             rowH, row = Native("DualRow", y, UI.NativeCfg(item), UI.NativeCfg(nxt))
             if rowH then
@@ -1113,7 +1249,7 @@ function BuildPage(parent, group, x0, y0, native)
             -- alone: on a half-width row of its own (EllesmereUI's "spacer" fills the
             -- other half), so every control has the same width, as on its own pages
             local row
-            rowH, row = Native("DualRow", y, UI.NativeCfg(item), { type = "spacer" })
+            rowH, row = Native("DualRow", y, UI.NativeCfg(item), UI.BlankHalf())
             if rowH then
                 UI.InlineSwatch(row and row._leftRegion, item)
                 UI.MultiDropdown(row and row._leftRegion, item)

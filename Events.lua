@@ -12,11 +12,11 @@ setfenv(1, ns)
 -- EllesmereUI's panel as on the game's window.
 function OpenOptions(blizzard, page)
     if not blizzard and UI.pluginRegistered and EllesmereUI and EllesmereUI.OpenPlugin then
-        -- OpenPlugin(id, moduleKey, pageName): our one module is "options" (see
+        -- OpenPlugin(id, moduleKey, pageName): one module per page (see
         -- RegisterEUI); it says false for a page it doesn't know, so then the
-        -- section opens where it opens
+        -- section opens on its first
         local ok, opened = false, false
-        if page then ok, opened = pcall(EllesmereUI.OpenPlugin, "AutoMacros", "options", page) end
+        if page then ok, opened = pcall(EllesmereUI.OpenPlugin, "AutoMacros", UI.EUIModuleKey(page), page) end
         if not (ok and opened) then ok, opened = pcall(EllesmereUI.OpenPlugin, "AutoMacros") end
         if ok and opened then return end
     end

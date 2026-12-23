@@ -4,6 +4,21 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.16.0 - 2026-12-22
+
+### Added
+- Druids: the Mount button leaves cat, bear and travel form before it mounts (/cancelform).
+- "Combine food and water into one button" (Buttons page, Food & Drink, off by default): Food, Water and Food & Drink become one Food & Drink button that uses any of them. Buff Food stays its own button.
+
+### Changed
+- EllesmereUI: the Buttons page lays its categories out in two columns, as on DaylightUI; a button's settings open inside their column.
+- EllesmereUI: each settings page (General, Buttons, Highlight, Popout) has its own entry in the sidebar under AutoMacros.
+- Buttons page, Food & Drink: Buff Food first, then the combine switch, Food, Water and Food & Drink, with a note under them naming Enriched Manna Biscuit as an example (hover the link for its tooltip).
+- Blizzard's settings: the "Combine..." checkboxes line up with the buttons' checkboxes.
+
+### Fixed
+- WoW Forever: Morning Glory Dew always counts as water.
+
 ## 1.15.1 - 2026-12-21
 
 ### Changed

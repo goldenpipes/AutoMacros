@@ -19,9 +19,9 @@ UI = {}   -- the settings code's own helpers, kept together in one table
 function RefreshEUIPage(rebuild)
     if RefreshDUIPage then RefreshDUIPage() end   -- (DaylightUI's window too, DaylightUI.lua)
     local E = EllesmereUI
-    if not (E and E.RefreshPage and E.GetActiveModule and E.GetPluginModuleKey) then return end
+    if not (E and E.RefreshPage) then return end
     pcall(function()
-        if E:GetActiveModule() == E.GetPluginModuleKey("AutoMacros", "options") then E:RefreshPage(rebuild) end
+        if UI.EUIShowingOurs() then E:RefreshPage(rebuild) end
     end)
 end
 
@@ -375,7 +375,7 @@ end
 -- UI.ButtonSections). Anything not listed goes under Other.
 UI.BUTTON_GROUPS = {
     { name = "Recovery", keys = { "healthpot", "manapot", "ragepot", "bandage", "cure" } },
-    { name = "Food & Drink", keys = { "food", "water", "combo", "bufffood" } },
+    { name = "Food & Drink", food = true, keys = { "food", "water", "combo", "bufffood" } },
     { name = "Buffs and Debuffs", buffs = true, keys = { "agility", "intellect", "stamina", "strength", "spirit",
         "armor", "resistance", "haste", "spellpower", "otherbuff", "buffs", "flask", "weaponbuff", "enemydebuff" } },
     { name = "Utility", keys = { "travel", "questitem", "explosives", "professions", "tracking", "utility",
@@ -414,6 +414,19 @@ function UI.SetOneBuff(on)
     end
     if InCombatLockdown() then Note("buff buttons will change when combat ends") end
     UI.CustomChanged()   -- (macros, the Buttons page and EllesmereUI's page built again)
+end
+
+-- Food, Water and Food & Drink as one button (ComboFood). The Food and Water
+-- macros go; switching back brings them back with their own on/off.
+function UI.SetComboFood(on)
+    DB().comboFood = on and true or nil
+    if on then
+        for _, e in ipairs(CATALOG) do
+            if e.key == "food" or e.key == "water" then toDelete[e.key] = e end
+        end
+    end
+    if InCombatLockdown() then Note("food and water buttons will change when combat ends") end
+    UI.CustomChanged()
 end
 
 -- a part on or off for this character's Buffs button; saved as true or false
@@ -461,7 +474,8 @@ function UI.BuffChoiceItems()
     local items = {
         -- (half while it is alone: on EllesmereUI's page its switch then sits in a
         -- half-width row, by its label; while on, the Buff types dropdown shares its row)
-        { type = "toggle", label = "Combine class-related buffs into one button", half = not OneBuff(), default = false,
+        { type = "toggle", label = "Combine class-related buffs into one button", half = not OneBuff(), rowStyle = true,
+          default = false,
           get = function() return OneBuff() end, set = function(v) UI.SetOneBuff(v) end },
     }
     if OneBuff() then
@@ -506,6 +520,33 @@ function UI.ButtonSections()
             end
         end
         add(g.name, list)
+        -- Food & Drink: Buff Food, the switch combining food and water, then Food,
+        -- Water and Food & Drink in that order, with a note on what the last takes
+        if g.food and sections[#sections] and sections[#sections].name == g.name then
+            local buff, rest = {}, {}
+            for _, key in ipairs(g.keys) do
+                local e = byKey[key]
+                if e then
+                    if key == "bufffood" then buff[#buff + 1] = e else rest[#rest + 1] = e end
+                end
+            end
+            local note = "Food & Drink: items that restore health and mana at once, such as %s."
+            local items = {}
+            -- (Blizzard's page grows one list of buttons per section as drawers open:
+            -- there the switch goes first and the buttons stay in one list)
+            if #buff > 0 then items[#items + 1] = { type = "buttonrows", entries = buff, euiOnly = true } end
+            items[#items + 1] = { type = "toggle",
+                label = "Combine food and water into one button", half = true, rowStyle = true, default = false,
+                get = function() return ComboFood() end, set = function(v) UI.SetComboFood(v) end }
+            if #rest > 0 then
+                items[#items + 1] = { type = "buttonrows", entries = rest, euiOnly = true, noteItem = 13724, note = note }
+            end
+            local all = {}
+            for _, e in ipairs(buff) do all[#all + 1] = e end
+            for _, e in ipairs(rest) do all[#all + 1] = e end
+            items[#items + 1] = { type = "buttonrows", entries = all, blizzOnly = true, noteItem = 13724, note = note }
+            sections[#sections].items = items
+        end
         -- Buffs: the choice between the stat buttons and one Buffs button first
         if g.buffs and sections[#sections] and sections[#sections].name == g.name then
             local items = sections[#sections].items
@@ -849,6 +890,10 @@ end
 UI.rowIcons = {}
 UI.ROW_ICON = 28
 
+-- A button whose kind of item is named by example in its row icon's tooltip.
+UI.EXAMPLE_ITEM = {
+    combo = { text = "Takes items that restore health and mana at once, such as Enriched Manna Biscuit" },
+}
 function UI.RowIcon(slot, key, parent)
     local id = slot .. ":" .. key
     local b = UI.rowIcons[id]
@@ -904,6 +949,8 @@ function UI.RowIcon(slot, key, parent)
         elseif self.entry.set then
             GameTooltip:AddLine("Drop an item on it to add it to this button", 0.7, 0.7, 0.7)
         end
+        local example = UI.EXAMPLE_ITEM[self.entry.key]
+        if example then GameTooltip:AddLine(example.text, 0.25, 1, 0.25, true) end
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1017,8 +1064,8 @@ function UI.LayoutHang(b)
     -- sideways: the column's width and right edge, in the host's units
     local host = h:GetParent()
     local hs = host:GetEffectiveScale()
-    local colR, colW
-    if h.edge then colR, colW = h.edge() end
+    local colR, colW, centered
+    if h.edge then colR, colW, centered = h.edge() end
     colR, colW = colR and colR / hs, (colW or UI.DRAWER_SIDE * hs) / hs
     local iconW = b:GetWidth() * b:GetEffectiveScale() / hs
     local used, wide = h.room, 0
@@ -1059,10 +1106,19 @@ function UI.LayoutHang(b)
             dx = want - left * b:GetEffectiveScale() / hs
         end
         b.Place(math.max(0, h.room / 2), dx)
-    elseif dir == "up" then
-        b.Place(math.max(0, (h.room + used) / 2))   -- (the items above it)
     else
-        b.Place(math.max(0, (h.room - used) / 2))
+        -- (centered: the stack in the middle of the column too, edge's third value)
+        local dx = 0
+        if centered and colR then
+            b.Place(0)
+            local left = b:GetLeft()
+            if left then dx = colR - colW + (colW - iconW) / 2 - left * b:GetEffectiveScale() / hs end
+        end
+        if dir == "up" then
+            b.Place(math.max(0, (h.room + used) / 2), dx)   -- (the items above it)
+        else
+            b.Place(math.max(0, (h.room - used) / 2), dx)
+        end
     end
     if b.dirTab then b.dirTab:Hide() end   -- (the popout shows its own)
     h.laid = h:GetParent():GetEffectiveScale()

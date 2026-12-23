@@ -13,6 +13,12 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.16.0** (2026-12-22)
+- Druids: the Mount button leaves a shapeshift form before mounting.
+- **Combine food and water into one button** (optional): one Food & Drink button for food, water and items that do both.
+- EllesmereUI: the Buttons page in two columns, and each settings page in the sidebar.
+- WoW Forever: Morning Glory Dew always counts as water.
+
 **1.15.1** (2026-12-21)
 - **Swap after combat** is on by default, and the trinket waiting to go on shows on its button.
 - Mini cooldown icons are a little larger, with a pixel between the trinket row's icons.

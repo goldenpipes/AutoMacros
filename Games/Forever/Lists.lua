@@ -108,6 +108,7 @@ LISTED_ITEMS = {
     [13180] = { "explosives", undead = true, last = true },   -- Stratholme Holy Water (quest class): for undead, so last
     [216619] = { "hpot", "mpot", last = true },
     [3387] = { "buff_utility", "shield" },   -- Limited Invulnerability Potion
+    [8766] = { "water" },            -- Morning Glory Dew (missed by its tooltip for some players)
     -- the Un'Goro crystals (quest class, but for use anywhere)
     [11562] = { "hpot" },            -- Crystal Restore (heals over 15 sec)
     [11563] = { "buff_spirit" },     -- Crystal Force

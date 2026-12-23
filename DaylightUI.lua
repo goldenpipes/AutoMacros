@@ -606,14 +606,25 @@ local function ButtonGroups()
     local groups = { { label = "Your buttons", wide = true,
         items = { { type = "text", label = function() return Loc(UI.ROWS_NOTE) end } } } }
     local drawers = HasDrawers()
+    -- (before.order: the buttons in that order, not A-Z; before.lead: how many
+    -- of them come ahead of before's rows)
     local function add(name, list, before, after)
-        table.sort(list, function(a, b)
-            return tostring(Loc(UI.Name(a))):lower() < tostring(Loc(UI.Name(b))):lower()
-        end)
+        local order = before and before.order
+        if order then
+            local rank = {}
+            for i, key in ipairs(order) do rank[key] = i end
+            table.sort(list, function(a, b) return (rank[a.key] or 99) < (rank[b.key] or 99) end)
+        else
+            table.sort(list, function(a, b)
+                return tostring(Loc(UI.Name(a))):lower() < tostring(Loc(UI.Name(b))):lower()
+            end)
+        end
         local items = {}
-        local keys = { before and "buffs" or nil }
-        if before then Rows(before, items) end
-        for _, e in ipairs(list) do
+        local keys = { before and (before.key or "buffs") or nil }
+        local lead = before and before.lead or 0
+        if before and lead == 0 then Rows(before, items) end
+        for i, e in ipairs(list) do
+            if before and lead > 0 and i == lead + 1 then Rows(before, items) end
             local key = e.key
             keys[#keys + 1] = key
             items[#items + 1] = SwitchRow(UI.Name(e), key,
@@ -628,6 +639,7 @@ local function ButtonGroups()
                 end)
             if drawers then items[#items + 1] = Drawer(function() return OpenKey(key) end) end
         end
+        if before and lead > 0 and #list <= lead then Rows(before, items) end
         if after then Rows(after, items) end
         if items[1] then items[1].amKeys = keys end
         if #items > 0 then groups[#groups + 1] = { label = name, items = items } end
@@ -660,6 +672,26 @@ local function ButtonGroups()
             end
             local after = { { type = "text", text = function()
                 return "Other: buffs that fit none of the above, such as attack power, regeneration or crit." end } }
+            add(g.name, list, before, after)
+        elseif g.food then
+            -- Buff Food, the switch, then Food, Water and Food & Drink, and a note
+            local before = { key = "combo", order = { "bufffood", "food", "water", "combo" },
+                lead = byKey.bufffood and 1 or 0,
+                { type = "made", row = SwitchRow("Combine food and water into one button", "combo", nil,
+                    function() return ComboFood() end, function(v) UI.SetComboFood(v) end,
+                    function() return ComboFood() end, function() UI.SetComboFood(false) end) },
+            }
+            -- (its own row: the link shows the item's tooltip on hover, UI.SetNote)
+            local after = { { type = "made", row = CustomRow(function(holder, w)
+                local fs = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                fs:SetPoint("TOPLEFT", holder, "TOPLEFT", 16, -4)
+                fs:SetWidth(w - 32)
+                fs:SetJustifyH("LEFT")
+                UI.SetNote(fs, { noteItem = 13724,
+                    note = "Food & Drink: items that restore health and mana at once, such as %s." })
+                return (fs:GetStringHeight() or 14) + 10
+            end) } }
+            after[1].row.fits = true   -- (reads fine in a column, so its card stays one wide)
             add(g.name, list, before, after)
         else
             add(g.name, list)

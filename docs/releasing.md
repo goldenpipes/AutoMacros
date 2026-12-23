@@ -8,8 +8,8 @@ Read this before a release, a zip, or CurseForge work. Moved out of CLAUDE.md on
 2. Notes file = CHANGELOG.md minus its title line; `gh release create v<v> releases/AutoMacros-<v>.zip
    --title "AutoMacros <v>" --notes-file <notes>` (gh in Bash: `export PATH="$PATH:/c/Program Files/GitHub CLI"`).
 3. `gh run watch <id>`: the CurseForge workflow uploads by itself; its log prints the file id.
-4. README changed -> CurseForge description through the browser pane (see below), copy README to
-   `releases\curseforge-description.md`.
+4. CurseForge description: short text with GitHub links only (releases\curseforge-description-links.md).
+   Lewis pastes it himself. No browser pane (it uses too much usage).
 5. CLAUDE.md "Current version" -> released; release line at the top of the version's section in
    docs/notes-history.md (commit, run, file id); commit "Notes: v<v> released" and push.
 

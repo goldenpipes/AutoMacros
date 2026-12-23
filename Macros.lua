@@ -851,6 +851,21 @@ function HeldBody(id, entry)
 end
 
 -- Every usable item of a category that is in your bags, best first.
+-- Food & Drink while food and water are combined (ComboFood): every food, water
+-- and food-and-drink item, each once
+function CombinedFood(have)
+    local seen, list = {}, {}
+    for _, set in ipairs({ "combo", "food", "water" }) do
+        for _, e in ipairs(Candidates(have, set)) do
+            if not seen[e.id] then
+                seen[e.id] = true
+                list[#list + 1] = e
+            end
+        end
+    end
+    return list
+end
+
 function Candidates(have, setName)
     if setName == "openable" then return OpenableList(have) end
     local level = UnitLevel("player") or 1

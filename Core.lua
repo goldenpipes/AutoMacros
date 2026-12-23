@@ -1,4 +1,4 @@
--- AutoMacros 1.15.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.16.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -223,7 +223,7 @@ end
 --   noComboFallback   Food / Water do not borrow Food & Drink items when out (0.136.0)
 -- ---------------------------------------------------------------------------
 SCHEMA = 2
-CLASSIFIER = 45 -- (45: energy and focus items on Restore Power; 44: Stratholme Holy Water; 43: Forever's mage imbue scrolls; 40 to 42: the built-in LISTED_ITEMS; 39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
+CLASSIFIER = 46 -- (46: Forever's Morning Glory Dew listed as water; 45: energy and focus items on Restore Power; 44: Stratholme Holy Water; 43: Forever's mage imbue scrolls; 40 to 42: the built-in LISTED_ITEMS; 39: gear that begins a quest; 38: gear with a Use effect; 37: every usable quest item on Quest Item only; 34: more quest items; 33: the Off-hand button; 32: held off hands with a Use effect; 31: words in the client's language; 30: sleeping bags on Camping; 29: Forever's camping items; 28: the built-in quest item lists; 27: items that steal life; 26: items that begin a quest; 25: fishing lures; 23 was a build never released, skipped so its saved results are redone) raise when the learning rules change, so items are checked again
 
 STYLE_DEFAULTS = {
     glowColor = { 1, 0.15, 0.15, 1 }, glowThickness = 3, glowTexture = "solid",
@@ -558,6 +558,12 @@ function OneBuff()
     return type(t) == "table" and t[CharKey()] == true
 end
 
+-- One Food & Drink button for food, water and both (db.comboFood): Food and
+-- Water are then hidden and off, and Food & Drink takes all three (CombinedFood).
+function ComboFood()
+    return DB().comboFood == true
+end
+
 -- Every kind of buff the Buffs button can take, in the order of its
 -- checkboxes (a part p is the set buff_<p>, and the separate button with that
 -- part). Besides its stats, every class starts with armor, resistance, haste
@@ -590,6 +596,7 @@ function HiddenButton(e)
     if e.needs and not e.needs() then return true end   -- (World Marker, Ping: only where the game has them)
     if e.buffPart then return OneBuff() end
     if e.oneBuff then return not OneBuff() end
+    if (e.key == "food" or e.key == "water") and ComboFood() then return true end
     return false
 end
 
@@ -954,6 +961,10 @@ EMPTY_MESSAGE = {}     -- macro name when empty -> tooltip message
 -- carry their items (AutoEnable then switches them on for good).
 function Enabled(e)
     if e.oneBuff then return OneBuff() end   -- (the Buffs button is on exactly while buffs are combined)
+    if ComboFood() then
+        if e.key == "food" or e.key == "water" then return false end
+        if e.key == "combo" then return true end
+    end
     local on = OnOff()
     if on[e.key] ~= nil then return on[e.key] end
     if e.custom or e.special == "scroll" then return e.default == true end

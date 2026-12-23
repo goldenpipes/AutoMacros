@@ -20,7 +20,7 @@ gotchas, lookups, uiforever simulator). Releases: `docs/releasing.md`.
 ## Versioning
 - **One version per session**, semver: new features/changes bump the middle number once (1.15.0);
   a later bug-fix-only session bumps the last (1.15.1). A released version is never reused.
-- **Current version: 1.15.1** (released 2026-12-21).
+- **Current version: 1.16.0** (not released yet).
 - **Before the first edit of a new version**, copy `AutoMacros.toc` + every file it lists (keeping
   `Games\<game>\`) into `previous/<version>/`. Bump the .toc and Core.lua's first line.
 - CHANGELOG.md entry at the top for players (date; Added / Changed / Fixed / Removed; US spelling).
@@ -29,9 +29,9 @@ gotchas, lookups, uiforever simulator). Releases: `docs/releasing.md`.
 - Commit, push or release only when asked. Commit message via Write + `git commit -F <file>`
   (no BOM), ending with a blank line and `Co-Authored-By: Claude <noreply@anthropic.com>`.
 - **Releasing:** read `docs/releasing.md` first. Every release is a full release unless Lewis says
-  otherwise (don't ask); keep every release; on every release that changes the README, update the
-  CurseForge description through the browser pane without asking. README = plain Markdown, full
-  https:// links (it is also the CurseForge description). Never call WoW Forever a beta.
+  otherwise (don't ask); keep every release. The CurseForge description is short and only links to
+  GitHub (README, CHANGELOG, releases); Lewis pastes it himself, no browser pane. Never call WoW
+  Forever a beta.
 
 ## Before handing over any build
 - `"C:\Program Files (x86)\GOG Galaxy\python\python.exe" -I tools\luacheck.py AutoMacros.toc`

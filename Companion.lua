@@ -220,6 +220,8 @@ function CollectionList(m)
     if m.collect == "mounts" then
         if not MountsHere() then return list end
         local dismount = Slash("SLASH_DISMOUNT1", "/dismount") .. " [mounted]\n"
+        -- a Druid leaves cat / bear / travel form first (it cannot ride in one)
+        if select(2, UnitClass("player")) == "DRUID" then dismount = dismount .. "/cancelform\n" end
         local icon = IconByPath("Interface\\Icons\\Ability_Mount_RidingHorse", QUESTION_MARK)
         list[1] = { id = 0, pick = "random", name = "Random favorite", texture = icon, macroIcon = icon,
             macro = dismount .. "/amac mount" }
