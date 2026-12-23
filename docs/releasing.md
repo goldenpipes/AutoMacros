@@ -8,6 +8,9 @@ Read this before a release, a zip, or CurseForge work. Moved out of CLAUDE.md on
 2. Notes file = CHANGELOG.md minus its title line; `gh release create v<v> releases/AutoMacros-<v>.zip
    --title "AutoMacros <v>" --notes-file <notes>` (gh in Bash: `export PATH="$PATH:/c/Program Files/GitHub CLI"`).
 3. `gh run watch <id>`: the CurseForge workflow uploads by itself; its log prints the file id.
+   The uploaded file's changelog on CurseForge is the full CHANGELOG.md as it is at release (the release
+   notes), so every version needs its entry (Keep a Changelog style: newest first, date, Added / Changed /
+   Fixed / Removed) before release. Files already uploaded keep the changelog they were uploaded with.
 4. CurseForge description: short text with GitHub links only (releases\curseforge-description-links.md).
    Lewis pastes it himself. No browser pane (it uses too much usage).
 5. CLAUDE.md "Current version" -> released; release line at the top of the version's section in
