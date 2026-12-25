@@ -5,6 +5,8 @@ Per version / feature, newest versions first after the older "where things stand
 (Grep) for a version, function or item name when something from an old version comes up.
 
 ## 1.16.1 - wrong tooltip names with ForeverPlusPlus (2026-12-24)
+- **Released 2026-12-24** as a full release: commit effa0b6, gh release v1.16.1, CurseForge upload run 51713829797
+  (file id 10591835).
 - CoopTroop_ (CurseForge) and Lewis: bar tooltips wrong with ForeverPlusPlus 1.10.0. Cause (from reading its
   Modules/Interface/Tooltips.lua): its "Icon by Name" (on by default) takes GetActionInfo's id for a macro as a
   spell ID unless the subtype is "item". For a macro showing an item the client gives a macro number
