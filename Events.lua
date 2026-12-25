@@ -412,6 +412,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         return
     end
     if event == "PLAYER_LOGIN" then
+        pcall(WatchTooltipNames)
         local ok, err = pcall(Init)
         if not ok then Fail("startup", err) end
     end

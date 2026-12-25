@@ -9,8 +9,8 @@ gotchas, lookups, uiforever simulator). Releases: `docs/releasing.md`.
 
 ## Basics
 - Repo: `C:\Users\lewis\OneDrive\Documents\Coding Projects\Claude\WOW ADDONS\AutoMacros`; game copy
-  `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\AutoMacros`. Standing OK to
-  read/write both. Work on Lewis's PC.
+  `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\AutoMacros`. Second game copy
+  `C:\OctoWoW Forever\_forever_\Interface\AddOns\AutoMacros`. Standing OK to read/write all three. Work on Lewis's PC.
 - Target: **WoW Forever** (not Turtle, not retail-only, not 1.12), but one codebase for Forever,
   Classic Era, TBC, MoP and retail. Prefer event-based logic; the uiforever simulator is also used.
 - **Never make a junction to `_forever_`**, never Remove-Item -Recurse on a junction. Copy with
@@ -20,7 +20,7 @@ gotchas, lookups, uiforever simulator). Releases: `docs/releasing.md`.
 ## Versioning
 - **One version per session**, semver: new features/changes bump the middle number once (1.15.0);
   a later bug-fix-only session bumps the last (1.15.1). A released version is never reused.
-- **Current version: 1.16.0** (released 2026-12-22).
+- **Current version: 1.16.1** (not released yet; last release 1.16.0, 2026-12-22).
 - **Before the first edit of a new version**, copy `AutoMacros.toc` + every file it lists (keeping
   `Games\<game>\`) into `previous/<version>/`. Bump the .toc and Core.lua's first line.
 - CHANGELOG.md entry at the top for players (date; Added / Changed / Fixed / Removed; US spelling).
@@ -37,7 +37,7 @@ gotchas, lookups, uiforever simulator). Releases: `docs/releasing.md`.
 - `"C:\Program Files (x86)\GOG Galaxy\python\python.exe" -I tools\luacheck.py AutoMacros.toc`
   (`python` is only the Store stub here). It checks structure and the 200 top-level locals limit
   (over it, nothing loads). No Lua interpreter exists; this is the only pre-flight test.
-- Then `& .\tools\sync_forever.ps1`.
+- Then `& .\tools\sync_forever.ps1` (copies to both game folders).
 
 ## House rules
 1. **Zero cost unless used:** an off setting or a button not on a bar registers no events, hooks,

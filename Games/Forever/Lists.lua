@@ -128,10 +128,13 @@ WEAPON_TOOLS = { [269716] = true }
 SHIELD_SPELLS = {
     PALADIN = { 642, 1311015, 498 },               -- Divine Shield, Templar's Bulwark (talent), Divine Protection
     PRIEST = { 17 },                               -- Power Word: Shield
-    MAGE = { 11426, 1463, 11958, 543, 6143 },      -- Ice Barrier, Mana Shield, Ice Block, Fire Ward, Frost Ward
-    WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 6229, 687, 706 },   -- Sacrifice, Shadow Ward, Demon Skin, Demon Armor
+    MAGE = { 11426, 1463, 11958, 543, 6143, 7302, 168, 6117 },   -- Ice Barrier, Mana Shield, Ice Block, Fire Ward,
+        -- Frost Ward, Ice Armor, Frost Armor, Mage Armor
+    WARLOCK = { 7812, 19438, 19440, 19441, 19442, 19443, 6229, 706, 687 },   -- Sacrifice, Shadow Ward, Demon Armor, Demon Skin
     SHAMAN = { 324, 974, 408510 },          -- Lightning, Earth (talent), Water Shield
 }
+-- Shields left out once the better spell that replaces them is known.
+SHIELD_REPLACED = { [687] = 706, [168] = 7302 }   -- Demon Skin by Demon Armor, Frost Armor by Ice Armor
 PET_SHIELDS = { [7812] = true, [19438] = true, [19440] = true, [19441] = true, [19442] = true, [19443] = true }
 -- The Weapon Buff button: Shaman weapon imbues, rank 1 of each (cast by name, so
 -- your best rank). Checked on Wowhead Forever.

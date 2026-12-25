@@ -4,6 +4,20 @@ Moved out of CLAUDE.md on 2026-12-21 to keep what loads every session small.
 Per version / feature, newest versions first after the older "where things stand" notes. Search it
 (Grep) for a version, function or item name when something from an old version comes up.
 
+## 1.16.1 - wrong tooltip names with ForeverPlusPlus (2026-12-24)
+- CoopTroop_ (CurseForge) and Lewis: bar tooltips wrong with ForeverPlusPlus 1.10.0. Cause (from reading its
+  Modules/Interface/Tooltips.lua): its "Icon by Name" (on by default) takes GetActionInfo's id for a macro as a
+  spell ID unless the subtype is "item". For a macro showing an item the client gives a macro number
+  (barDump: "macro:149:Water"), so line 1 became spell 149's icon and name. Any item macro has it, not only ours.
+- Fix: `FixTooltipName` (Bars.lua), (**confirmed in game**, Lewis) a GameTooltip Show hook made at PLAYER_LOGIN only with that addon loaded: each of
+  its writes is followed by Show. Only touches a line 1 that starts with an icon and lacks the item's name.
+
+- Lewis: mage Frost Armor not on Shields (as warlock Demon Skin was). SHIELD_SPELLS MAGE + Ice Armor 7302, Frost
+  Armor 168, Mage Armor 6117 (Forever, Era, TBC; TBC + Molten Armor 30482; MoP: 7302 is Frost Armor, 6117, 30482),
+  after the absorbs. IDs checked on Wowhead per game. Warlock: Demon Armor now before
+  Demon Skin. `SHIELD_REPLACED` (Lists, old ID -> better ID): KnownSpells leaves the old one out of Shields once the
+  better one is known.
+
 ## Next up (left off 2026-10-26)
 - 0.88.0 built and checked, not tested in game. Lewis decided to **wait for Forever's release**
   before checking the learning rules there. Meanwhile the addon also targets the other

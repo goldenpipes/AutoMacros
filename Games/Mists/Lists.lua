@@ -99,7 +99,8 @@ CONJURE_FOOD = CONJURE_WATER
 SHIELD_SPELLS = {
     PALADIN = { 642, 498 },                -- Divine Shield, Divine Protection
     PRIEST = { 17 },                       -- Power Word: Shield
-    MAGE = { 11426, 1463, 115610, 45438 }, -- Ice Barrier, Incanter's Ward, Temporal Shield, Ice Block
+    MAGE = { 11426, 1463, 115610, 45438, 7302, 6117, 30482 },   -- Ice Barrier, Incanter's Ward, Temporal Shield,
+        -- Ice Block, Frost Armor, Mage Armor, Molten Armor
     WARLOCK = { 7812, 108416, 6229 },      -- Sacrifice, Sacrificial Pact, Twilight Ward
     DEATHKNIGHT = { 48707 },               -- Anti-Magic Shell
     SHAMAN = { 324, 974, 52127 },           -- Lightning, Earth (talent), Water Shield

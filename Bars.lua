@@ -497,6 +497,36 @@ if GameTooltip then
     pcall(GameTooltip.HookScript, GameTooltip, "OnUpdate", clean)
 end
 
+-- ForeverPlusPlus writes an icon and name on an action tooltip's first line, and
+-- reads the slot's macro number as a spell ID when the macro shows an item: the
+-- name of some other spell. Puts the item's own icon and name there instead.
+function FixTooltipName(tip)
+    local owner = tip:GetOwner()
+    local m = owner and ourButtons[owner]
+    if not m then return end
+    if emptyName[m.name] then return CleanTooltip(tip) end
+    local first = TipLine(tip, 1)
+    local text = first and first:GetText()
+    if type(text) ~= "string" or not Readable(text) or text:sub(1, 2) ~= "|T" then return end
+    local idx = FindMacro(m)
+    local name, link
+    if idx and GetMacroItem then name, link = GetMacroItem(idx) end
+    if not (Readable(name) and type(name) == "string" and name ~= "") then return end
+    if text:find(name, 1, true) then return end   -- (right already; also ends the Show below)
+    local getInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    local icon = getInstant and select(5, getInstant(Readable(link) and link or name))
+    first:SetText((icon and ("|T" .. icon .. ":0|t ") or "") .. name)
+    tip:Show()   -- (sized for the new name)
+end
+
+-- (at login, once every addon is in; no hook without that addon. It calls Show
+-- after each of its writes, so this has the last word)
+function WatchTooltipNames()
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    if not (loaded and GameTooltip and hooksecurefunc) or not loaded("ForeverPlusPlus") then return end
+    hooksecurefunc(GameTooltip, "Show", function(tip) pcall(FixTooltipName, tip) end)
+end
+
 -- Shift+drop an item from your bags onto one of our buttons on an action bar:
 -- the item goes on that button's list (your own buttons: added to it), and the
 -- button stays where it is. A plain drop still puts the item there, as always.

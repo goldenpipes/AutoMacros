@@ -13,6 +13,10 @@ you like: no extra bar to place, unlike AutoBar.
 
 ## New features
 
+**1.16.1** (2026-12-24)
+- Bar tooltips show the right item name with ForeverPlusPlus installed.
+- **Shields**: mages also get Frost, Ice and Mage Armor; Demon Skin and Frost Armor are left out once you know the better armor.
+
 **1.16.0** (2026-12-22)
 - Druids: the Mount button leaves a shapeshift form before mounting.
 - **Combine food and water into one button** (optional): one Food & Drink button for food, water and items that do both.

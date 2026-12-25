@@ -1184,6 +1184,11 @@ function SpellCooldownLeft(id)
     return math.max(0, start + duration - GetTime())
 end
 
+function KnowsSpellOrRank(id)
+    -- (by name too: a listed rank 1 may count as unknown once a higher rank is learned)
+    return KnowsSpell(id) or KnowsSpellName(SpellName(id))
+end
+
 -- The spells of button m you know, in its order. byName (Professions): one
 -- per spell name, the last known rank in the list (they go up), at the place
 -- of the first, so "Alchemy" shows once whatever ranks the game counts as known.
@@ -1192,8 +1197,9 @@ function KnownSpells(m)
     local list, at = {}, {}
     for _, id in ipairs(m.spells or {}) do
         local pet = PET_SHIELDS and PET_SHIELDS[id]
-        -- (by name too: a listed rank 1 may count as unknown once a higher rank is learned)
-        if FactionSpellOK(id) and ((pet and PetKnowsSpell(id)) or (not pet and (KnowsSpell(id) or KnowsSpellName(SpellName(id))))) then
+        local better = m.set == "shield" and SHIELD_REPLACED and SHIELD_REPLACED[id]
+        if FactionSpellOK(id) and ((pet and PetKnowsSpell(id)) or (not pet and KnowsSpellOrRank(id)))
+                and not (better and KnowsSpellOrRank(better)) then
             local name = m.byName and SpellName(id)
             if name and at[name] then
                 list[at[name]].id = id

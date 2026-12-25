@@ -1,4 +1,4 @@
--- AutoMacros 1.16.0 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
+-- AutoMacros 1.16.1 for WoW Forever, Classic Era, TBC Anniversary, MoP Classic and
 -- retail (Midnight); one addon for all of them, see the .toc's Interface line.
 -- Keeps one macro per category pointed at the best matching item in your bags,
 -- so the macro can be dragged onto any action bar. Macros are only rewritten
@@ -66,7 +66,7 @@ function FactionSpellOK(id)
 end
 -- The spell and item ID lists that differ between games (TRAVEL_SPELLS,
 -- PROFESSION_SPELLS, TRACKING_SPELLS, PORTAL_SPELLS, PET_SPELLS, ASPECT_SPELLS, BLESSING_SPELLS,
--- GREATER_BLESSINGS, SEAL_SPELLS, JUDGEMENT, SHIELD_SPELLS, CLASS_BUFF_SPELLS, GROUP_BUFFS, HS_RANK, CREATE_HS,
+-- GREATER_BLESSINGS, SEAL_SPELLS, JUDGEMENT, SHIELD_SPELLS, SHIELD_REPLACED, CLASS_BUFF_SPELLS, GROUP_BUFFS, HS_RANK, CREATE_HS,
 -- MANA_GEM_RANK, CONJURE_GEM, WATER_RANK, CONJURE_WATER, FOOD_RANK,
 -- CONJURE_FOOD) are in Games\<game>\Lists.lua; only the running game's file
 -- sets them (Game.lua).

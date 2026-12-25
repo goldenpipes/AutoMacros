@@ -4,6 +4,13 @@ AutoMacros uses [Semantic Versioning](https://semver.org/): the middle number go
 features or changes, the last number for bug fixes only. Versions starting with `0.` were
 the beta.
 
+## 1.16.1 - 2026-12-24
+
+### Fixed
+- With ForeverPlusPlus installed, hovering a button on the action bar shows its item's name again, not the name and icon of an unrelated spell. (Thanks, CoopTroop_.)
+- Shields: mages also get Frost Armor, Ice Armor and Mage Armor (and Molten Armor on TBC and MoP).
+- Shields: Demon Skin is left out once you know Demon Armor, and Frost Armor once you know Ice Armor.
+
 ## 1.16.0 - 2026-12-22
 
 ### Added
